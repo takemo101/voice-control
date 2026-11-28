@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import vc
 import VCCore
+import VCSkill
 import VCSpeech
 
 /// 文字起こしの記録（F80）：更新の適用・整理後の置き換え・Markdown。
@@ -52,6 +53,7 @@ import VCSpeech
             switch row {
             case .separator: return "—"
             case let .message(_, startsGroup): return startsGroup ? "先" : "続"
+            case .section: return "区"
             }
         }
         #expect(shape == ["—", "先", "続", "先", "—", "先"])
@@ -102,6 +104,52 @@ import VCSpeech
         log.apply(update("続けます。", final: true, at: 4), speaker: .me)    // 同じ話し手が続く：まとめる
         let groups = log.rows().compactMap { row -> Bool? in if case let .message(_, start) = row { return start } else { return nil } }
         #expect(groups == [true, true, false])
+    }
+
+    // MARK: 区間のカード（F83）
+
+    private func section(_ topic: String, from: TimeInterval, to: TimeInterval) -> LiveDigest {
+        LiveDigest(id: UUID(), topic: topic, points: ["要点"], from: Date(timeIntervalSince1970: 1_800_000_000 + from), to: Date(timeIntervalSince1970: 1_800_000_000 + to), lineCount: 2, updatedAt: Date())
+    }
+
+    private func logWithFourSentences() -> TranscriptLog {
+        var log = TranscriptLog()
+        for (offset, text) in ["一つ目です。", "二つ目です。", "三つ目です。", "四つ目です。"].enumerated() {
+            log.apply(update(text, final: true, at: Double(offset) * 5), speaker: .others)
+        }
+        return log
+    }
+
+    @Test func aSectionCardComesRightAfterTheLastSentenceOfItsRangeAndFoldingHidesOnlyThatRangesBubbles() {
+        let log = logWithFourSentences()
+        let first = section("前半", from: 0, to: 5)   // 一つ目・二つ目
+        func shape(_ rows: [TranscriptLog.Row]) -> [String] {
+            rows.compactMap {
+                switch $0 {
+                case let .message(entry, _): return entry.text
+                case let .section(digest, count, folded): return "【\(digest.topic) \(count) 件\(folded ? " 畳む" : "")】"
+                case .separator: return nil
+                }
+            }
+        }
+        #expect(shape(log.rows(sections: [first])) == ["一つ目です。", "二つ目です。", "【前半 2 件】", "三つ目です。", "四つ目です。"])
+        #expect(shape(log.rows(sections: [first], folded: [first.id])) == ["【前半 2 件 畳む】", "三つ目です。", "四つ目です。"])   // 畳むのは、その区間の吹き出しだけ
+        #expect(shape(log.rows(sections: [first, section("後半", from: 10, to: 15)])).suffix(3) == ["三つ目です。", "四つ目です。", "【後半 2 件】"])
+    }
+
+    @Test func sectionCardsFollowSpeechTimesSoDeletingTheEdgeSentencesDoesNotMoveThem() {
+        var log = logWithFourSentences()
+        let first = section("前半", from: 0, to: 5)
+        log.remove(id: log.entries[1].id)   // 区間の最後の発話を、消す
+        let rows = log.rows(sections: [first])
+        guard case .section(_, let count, _) = rows.first(where: { if case .section = $0 { return true } else { return false } }) else { Issue.record("カードが、残る"); return }
+        #expect(count == 1)
+    }
+
+    @Test func searchingShowsOnlyMatchingSentencesWithoutCards() {
+        let log = logWithFourSentences()
+        let rows = log.rows(matching: "三つ目", sections: [section("前半", from: 0, to: 5)])
+        #expect(rows.allSatisfy { if case .section = $0 { return false } else { return true } } && rows.count == 2)   // 区切り＋1 文
     }
 }
 

@@ -1,4 +1,5 @@
 import Foundation
+import VCSkill
 import VCCore
 
 /// 要約 1 つ（画面の「要約」のカード・会議の Markdown に入る）。F82。
@@ -58,6 +59,8 @@ struct MeetingDocument {
     let entries: [TranscriptLog.Entry]
     let summaries: [MeetingSummary]
     var timeZone = TimeZone.current
+    /// 話題の流れ（F83。オンにしていたときだけ）：終わった区間と、いまの話題。
+    var flow: [LiveDigest] = []
 
     private func format(_ pattern: String, _ date: Date) -> String {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = timeZone; f.dateFormat = pattern
@@ -88,6 +91,14 @@ struct MeetingDocument {
             case .all: heading = ""
             }
             out += ["## \(heading)", "", pick.text, ""]
+        }
+        if !flow.isEmpty {
+            out += ["## \(tr("話題の流れ"))", ""]
+            for digest in flow {
+                out.append("- **\(format("HH:mm", digest.from))–\(format("HH:mm", digest.to))** \(digest.topic)")
+                for point in digest.points { out.append("  - \(point)") }
+            }
+            out.append("")
         }
         out += ["## \(tr("文字起こし"))", ""]
         for entry in entries { out.append("- **\(TranscriptLog.name(entry.speaker))** \(format("HH:mm:ss", entry.date)) \(entry.text)") }

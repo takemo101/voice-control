@@ -44,6 +44,8 @@ import VCSpeech
             newMeeting: { [weak self] in self?.newMeeting() },
             summarize: { [weak self] scope, ids in self?.summarize(scope, ids) },
             delete: { [weak self] id in self?.delete(id) },
+            toggleLive: { [weak self] in self?.toggleLive() },
+            deleteSection: { [weak self] id in self?.session.live.removeSection(id: id) },
             reveal: { NSWorkspace.shared.activateFileViewerSelecting([$0]) },
             close: { [weak self] in self?.window?.close() }))
         let hosting = NSHostingView(rootView: root.userScaled().environment(\.colorScheme, .dark))
@@ -56,12 +58,16 @@ import VCSpeech
     /// 見た目の確認用（`vc transcript-preview --demo --summary`）：要約の面を開く。
     func openSummaryTabForPreview() { panel.tab = .summary }
 
+    /// 見た目の確認用（`--demo --live`）：いまの話の帯を出す（`open`：ここまでの流れまで、開く）。
+    func showLiveForPreview(open: Bool) { panel.liveOn = true; panel.flowOpen = open }
+
     /// 空の画面の案内（ショートカット）と、取り込む音の名前を、いまの設定から。
     private func refreshHints() {
         let settings = Settings.loadOrDefault().settings
         panel.keyHint = settings.transcribeHotkey.flatMap { HotKeySpec.parse($0).successValue }?.displayName
         panel.targetName = (settings.transcribeApps ?? []).first
         panel.micOn = settings.transcribeMic ?? false
+        panel.liveOn = settings.liveSummary ?? false
     }
 
     private static func put(_ text: String) {
@@ -140,6 +146,19 @@ import VCSpeech
         NotificationCenter.default.post(name: DictationActions.settingsChanged, object: nil)
         panel.micOn = on
         Task { @MainActor in await session.setMic(on, settings: settings) }
+    }
+
+    /// いまの話の帯の入り切り（パネルの「…」）：設定 `liveSummary` を書き換えて、動いている間なら、すぐ、入れる・外す。
+    private func toggleLive() {
+        let loaded = Settings.loadOrDefault()
+        guard loaded.problem == nil else { return }   // 読めない設定を、上書きしない
+        var settings = loaded.settings
+        let on = !(settings.liveSummary ?? false)
+        settings.liveSummary = on ? true : nil
+        do { try settings.save() } catch { HUD.shared.show(HUDContent(phase: .failure, title: tr("設定を保存できませんでした"), hint: "\(error)"), hideAfter: 3); return }
+        NotificationCenter.default.post(name: DictationActions.settingsChanged, object: nil)
+        panel.liveOn = on
+        session.setLive(on, settings: settings)
     }
 
     /// 開始・停止（ボタン）。**取り込みの開始は、利用者の操作**（許可の確認が出うる）。

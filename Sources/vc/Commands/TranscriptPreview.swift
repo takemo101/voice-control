@@ -1,15 +1,16 @@
 import AppKit
 import Foundation
 import VCCore
+import VCSkill
 import VCSpeech
 
 /// `vc transcript-preview`：文字起こしのウィンドウを、**自作の音**（`say`）で、動かして見せる（見た目・動作の確認用。開発用。履歴は、設定どおり：テストでは、一時の `VC_HOME` を使う）。
 struct TranscriptPreviewCommand: Command {
     static let info = CommandInfo(
         name: "transcript-preview", group: .evaluation, summary: "文字起こしのウィンドウを、自作の音（say）で動かして見せる（見た目・動作の確認用）",
-        usage: ["vc transcript-preview [--say <文>] [--seconds <秒>] [--demo [--summary]]"],
+        usage: ["vc transcript-preview [--say <文>] [--seconds <秒>] [--demo [--summary] [--hud] [--live|--live-open]]"],
         details: ["本物の文字起こしのウィンドウを出し、すぐ開始して、--say の文を鳴らす（自分の音で試す）。--seconds のあと、止めて、終わる。画面収録の許可が、まだなら、OS の確認が出る。"],
-        options: [("--say <文>", "鳴らす文"), ("--seconds <秒>", "動かす長さ（既定 20）"), ("--demo", "取り込まず、作り物の文を並べて、パネルの見た目だけを見る"), ("--summary", "（--demo と）要約の面を開く"), ("--hud", "（--demo と）上のパネルに、作り物の波形と文字も出す")],
+        options: [("--say <文>", "鳴らす文"), ("--seconds <秒>", "動かす長さ（既定 20）"), ("--demo", "取り込まず、作り物の文を並べて、パネルの見た目だけを見る"), ("--summary", "（--demo と）要約の面を開く"), ("--hud", "（--demo と）上のパネルに、作り物の波形と文字も出す"), ("--live", "（--demo と）いまの話の帯と区間のカードを出す"), ("--live-open", "（--demo と）帯を開いて、ここまでの流れも出す")],
         examples: ["vc transcript-preview --say \"今日はいい天気ですね。明日の会議は午後4時からです。\""])
 
     func run(_ arguments: Arguments, _ context: CommandContext) async throws {
@@ -34,6 +35,15 @@ struct TranscriptPreviewCommand: Command {
                 MeetingSummary(date: Date(), scope: .focus("日程"), text: "- テストは水曜まで\n- 会議は午後 4 時から"),
             ])
             if arguments.flag("--summary") { TranscriptWindow.shared.openSummaryTabForPreview() }
+            let liveOpen = arguments.flag("--live-open")
+            if arguments.flag("--live") || liveOpen {
+                // いまの話（F83）：終わった区間 1 つ（最初の 4 件）と、いまの話題（残りの 3 件）
+                let first = base, now = base.addingTimeInterval(420)
+                let closed = LiveDigest(id: UUID(), topic: "リリース日程の確認", points: ["リリースは 3 日の予定", "テストは水曜までに終える"], from: first, to: base.addingTimeInterval(26), lineCount: 4, updatedAt: base.addingTimeInterval(30))
+                let current = LiveDigest(id: UUID(), topic: "明日の会議の連絡", points: ["会議は午後 4 時から", "資料は、事前に送る"], from: now, to: base.addingTimeInterval(440), lineCount: 3, updatedAt: base.addingTimeInterval(450))
+                TranscriptWindow.shared.session.live.seed(LiveDigestState(current: current, sections: [closed]))
+                TranscriptWindow.shared.showLiveForPreview(open: liveOpen)
+            }
             if arguments.flag("--hud") { Self.showDemoHUD() }   // 上のパネル（波形と文字）も、作り物で出す
             DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { exit(0) }
             NSApplication.shared.run()
@@ -59,9 +69,16 @@ struct TranscriptPreviewCommand: Command {
                 _ = Task { @MainActor in
                     await TranscriptWindow.shared.session.stop()
                     // 止めたあとの後始末（要約・保存）が、終わるまで待つ（確認用）
-                    for _ in 0..<600 { if case .working = TranscriptWindow.shared.session.wrapUp { try? await Task.sleep(for: .milliseconds(100)) } else { break } }
+                    try? await Task.sleep(for: .milliseconds(500))
+                    for _ in 0..<600 {
+                        let session = TranscriptWindow.shared.session
+                        if case .working = session.wrapUp { try? await Task.sleep(for: .milliseconds(100)); continue }
+                        if session.live.status == .updating { try? await Task.sleep(for: .milliseconds(100)); continue }
+                        break
+                    }
                     let session = TranscriptWindow.shared.session
                     print("  後始末：\(session.wrapUp)・要約：\(session.summaries.map { $0.text.count })・要約の状態：\(session.summaryState)")
+                    print("  いまの話：\(session.live.state.flow.map(\.topic))・状態：\(session.live.status)・発話：\(session.log.entries.count) 件")
                     exit(0)
                 }
             }

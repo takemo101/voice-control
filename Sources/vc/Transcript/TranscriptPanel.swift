@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import VCCore
+import VCSkill
 
 /// 相手の音声の文字起こしのパネル（SPEC F80）の状態：検索・開いている「元の文字」・スクロール・コピーの合図。画面の状態は、ここだけ（SwiftUI の `@State` は、この環境では使えない）。
 @MainActor final class TranscriptPanelState: ObservableObject {
@@ -24,6 +25,10 @@ import VCCore
     @Published var tab = Tab.chat
     /// テーマ（例「予算の話」）の入力。
     @Published var focusText = ""
+    /// いまの話（F83）：帯を開いている（ここまでの流れまで、見せる）・畳んでいる区間・設定 `liveSummary`。
+    @Published var flowOpen = false
+    @Published var folded: Set<UUID> = []
+    @Published var liveOn = false
 
     func stopSelecting() { selecting = false; selected = [] }
 }
@@ -40,6 +45,8 @@ struct TranscriptPanelActions {
     let newMeeting: () -> Void
     let summarize: (MeetingSummary.Scope, Set<UUID>?) -> Void
     let delete: (UUID) -> Void
+    let toggleLive: () -> Void
+    let deleteSection: (UUID) -> Void
     let reveal: (URL) -> Void
     let close: () -> Void
 }
@@ -60,7 +67,14 @@ enum TranscriptPalette {
 struct TranscriptPanelView: View {
     @ObservedObject var session: TranscriptSession
     @ObservedObject var panel: TranscriptPanelState
+    /// いまの話（F83）。`session.live` の変化で、画面を描き直す（入れ子の `ObservableObject` は、そのままでは、伝わらない）。
+    @ObservedObject private var live: LiveDigestController
     let actions: TranscriptPanelActions
+
+    init(session: TranscriptSession, panel: TranscriptPanelState, actions: TranscriptPanelActions) {
+        self.session = session; self.panel = panel; self.actions = actions
+        self.live = session.live
+    }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
@@ -73,6 +87,7 @@ struct TranscriptPanelView: View {
                     .padding(.horizontal, 18).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading).background(TranscriptPalette.orange.opacity(0.10))
             }
             WrapUpBanner(wrapUp: session.wrapUp, reveal: actions.reveal)
+            if panel.tab == .chat, panel.liveOn { LiveBanner(live: live, session: session, panel: panel) }
             if panel.tab == .summary {
                 SummaryTab(session: session, panel: panel, actions: actions)
             } else {
@@ -123,6 +138,7 @@ struct TranscriptPanelView: View {
         return Menu {
             Button { panel.tab = .summary } label: { Label(tr("要約…"), systemImage: "text.badge.star") }.disabled(empty && session.summaries.isEmpty)
             Button { if panel.selecting { panel.stopSelecting() } else { panel.tab = .chat; panel.selecting = true } } label: { Label(panel.selecting ? tr("選ぶのをやめる") : tr("発話を選んで、要約…"), systemImage: "checkmark.circle") }.disabled(empty)
+            Button(action: actions.toggleLive) { Label(panel.liveOn ? tr("いまの話の帯：オフにする") : tr("いまの話の帯：オンにする"), systemImage: panel.liveOn ? "text.badge.minus" : "text.badge.plus") }
             Divider()
             Button(action: actions.copyMarkdown) { Label(tr("Markdown をコピー"), systemImage: "doc.on.doc") }.disabled(empty)
             Button(action: actions.copyText) { Label(tr("テキストをコピー"), systemImage: "text.alignleft") }.disabled(empty)
@@ -142,7 +158,7 @@ struct TranscriptPanelView: View {
     // MARK: 吹き出し
 
     private var conversation: some View {
-        let rows = session.log.rows(matching: panel.query)
+        let rows = session.log.rows(matching: panel.query, sections: live.state.sections, folded: panel.folded)
         return ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
@@ -157,6 +173,8 @@ struct TranscriptPanelView: View {
                         case let .message(entry, startsGroup):
                             Bubble(entry: entry, startsGroup: startsGroup, panel: panel, copy: { actions.copyOne(entry.text) }, delete: { actions.delete(entry.id) })
                                 .padding(.top, startsGroup ? 8 : 0)
+                        case let .section(digest, count, folded):
+                            SectionCard(digest: digest, count: count, folded: folded, toggleFold: { if folded { panel.folded.remove(digest.id) } else { panel.folded.insert(digest.id) } }, delete: { panel.folded.remove(digest.id); actions.deleteSection(digest.id) })
                         }
                     }
                     if panel.query.isEmpty { liveBubble }

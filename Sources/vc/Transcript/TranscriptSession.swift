@@ -46,6 +46,8 @@ import VCSpeech
     @Published private(set) var summaries: [MeetingSummary] = []
     @Published private(set) var summaryState = SummaryState.idle
     @Published private(set) var wrapUp = WrapUp.idle
+    /// いまの話（F83）：いまの話題・区間の要約。動かし役は、自分で時機を見る（発話が確定するたびと、5 秒おきに）。
+    let live = LiveDigestController()
 
     private var capture: SystemAudioCapture?
     private var transcriber: SegmentTranscriber?
@@ -105,6 +107,7 @@ import VCSpeech
             content.captionSlot = true
             HUD.shared.beginTranscript(content)
             state = .running
+            configureLive()
             if settings.transcribeMic ?? false { await startMic(locale: locale) }
         } catch {
             guard generation == mine else { return }
@@ -197,6 +200,7 @@ import VCSpeech
         transcriber = nil
         HUD.shared.endTranscript()
         await tidyTail?.value
+        live.stopTicker()
         endedAt = Date()
         state = .idle
         let settings = self.settings, engine = self.engine
@@ -213,16 +217,37 @@ import VCSpeech
         meetingFile = nil
         endedAt = nil
         origins = [:]
+        live.reset()
     }
 
     /// 見た目の確認用（`vc transcript-preview --demo`）：作り物の記録を、差し込む（取り込みは、しない）。
     func seed(_ log: TranscriptLog, summaries: [MeetingSummary] = []) { self.log = log; self.summaries = summaries }
+
+    // MARK: いまの話（F83）
+
+    /// 動かすか（設定 `liveSummary`）を、いまの設定で決める。会議が動いている間だけ、5 秒おきの確認が走る。
+    private func configureLive() {
+        live.configure(enabled: isActive && (settings.liveSummary ?? false), engine: engine) { [weak self] in self?.liveLines() ?? [] }
+    }
+
+    /// パネルで、入り切りしたとき（動いていなければ、次に始めるとき、設定を読む）。
+    func setLive(_ on: Bool, settings: Settings) {
+        self.settings = settings
+        configureLive()
+        if on { live.poll() }
+    }
+
+    /// 確定した発話（整理が通った文字）を、いまの話に渡す形で。
+    private func liveLines() -> [LiveLine] {
+        log.entries.map { LiveLine(id: $0.id, date: $0.date, speaker: TranscriptLog.name($0.speaker), text: $0.text) }
+    }
 
     // MARK: 後始末（止めたとき）
 
     /// 止めたとき：設定があれば、会議を要約して（`summaryAuto`）、Markdown を書く（`meetingFolder`）。**どちらも、失敗しても、文字起こしは、残る**。
     private func finishMeeting(settings: Settings, engine: Engine) async {
         guard !log.entries.isEmpty else { wrapUp = .idle; return }
+        await live.flush()   // 残りの発話を、話題の流れに、取り込む（会議の Markdown に、入る）
         if settings.summaryAuto ?? false {
             wrapUp = .working(tr("要約を作っています…"))
             await summarize(.all, entryIDs: nil, settings: settings, engine: engine)
@@ -250,7 +275,7 @@ import VCSpeech
 
     /// いまの会議の文書（Markdown・字幕の元）。
     func document() -> MeetingDocument {
-        MeetingDocument(start: log.meetingStart ?? Date(), end: endedAt ?? Date(), entries: log.entries, summaries: summaries)
+        MeetingDocument(start: log.meetingStart ?? Date(), end: endedAt ?? Date(), entries: log.entries, summaries: summaries, flow: live.state.flow)
     }
 
     // MARK: 要約（F82）
@@ -299,6 +324,7 @@ import VCSpeech
         // 上のパネルの文字：直前に確定した文は濃く・いま聞こえている文は薄く（いま動いた側）
         HUD.shared.pushTranscript(level: nil, text: LiveCaptionText(confirmed: log.entries.last?.text ?? "", tentative: log.tentative[speaker] ?? ""))
         guard let entry else { return }
+        live.poll()
         // 整理（F79。オンのとき）→ 履歴（F64。オンのとき）。順に処理する（前の文の整理が終わってから）
         let previous = tidyTail
         tidyTail = Task { [weak self] in

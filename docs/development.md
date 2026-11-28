@@ -47,8 +47,9 @@ macOS 26 以降・Apple silicon・Swift 6.2 以降（Xcode または Command Lin
 | `vc tidy` / `vc eval-tidy corpus/tidy.tsv [--set dev\|test]` | 整理モード（F79）の、1 文の確認と、当たり率（タグ・数字・否定・長さの検査を通るか）。言語モデルは、設定のスキルを実行するモデル（Apple 以外を使うときは、`--engine`）。Apple で測るときは、空の `VC_HOME` に `{"engine":"apple"}` |
 | `vc summary <会議の.txt> [--focus <テーマ>]` / `vc eval-summary corpus/summary` | 会議の要約（F82）の、1 件の確認と、作り物の会議 5 件での当たり率（`# expect:` の条件）。長い会議の分け方・テーマの絞り込みも通る |
 | `vc menu-preview [--state listening\|starting\|stopped] [--submenu]` | メニューバーのメニューを、自作の状態で開いて見せる（見た目の確認。画面には、メニューバーの項目が、一時的に出る。撮るときは、メニューのウィンドウだけを、ウィンドウ番号で撮る）。直近の入力は、作り物の文 |
+| `vc live <会議の.txt> [--batch N]` / `vc eval-live corpus/live` | いまの話（F83）：会議の文字を、10 秒おきに N 件（既定 5）ずつ渡して、話題の流れを作る／作り物の会議 5 件で、話題の変わり目（`# boundaries:`）を、2 件以内で見つけるかと、余計な区切りを数える。**使ったエンジンが、結果に出る**。Apple で測るときは、空の `VC_HOME` に `{"engine":"apple"}` |
 | `vc capture-probe` | 画面収録の許可・取り込める音・音量を、短く確かめる（実機。許可が要る。自分で鳴らした音で試す） |
-| `vc transcript-preview [--say <文>] [--seconds N] [--demo [--summary]]` | 会議の文字起こしの画面を、実際の経路（ショートカットと同じ）で動かす。`--demo` は、作り物の文を並べて、見た目だけを見る（取り込まない）。`--say` は、`say` で自分の音を鳴らす |
+| `vc transcript-preview [--say <文>] [--seconds N] [--demo [--summary] [--hud] [--live\|--live-open]]` | 会議の文字起こしの画面を、実際の経路（ショートカットと同じ）で動かす。`--demo` は、作り物の文を並べて、見た目だけを見る（取り込まない）。`--say` は、`say` で自分の音を鳴らす |
 | `vc eval-route corpus/hybrid.tsv` | 発話を、スキルで実行するか・会話で答えるかに、振り分けられるかの当たり率（会話とスキルを混ぜる機能の土台の測定。`just` には入れていない。取っておいた文 `corpus/hybrid-test.tsv` は、調整に使わない。Tiny-Jev のモデルが要る。実行はしない） |
 | `just fixture [--ja\|--many N\|--dup]` | 検証用の自作ウィンドウを起動（`just fixture-stop` で終了） |
 | `just vc <args>` | ビルドして `vc` を呼ぶ |
@@ -147,7 +148,7 @@ macOS 26 以降・Apple silicon・Swift 6.2 以降（Xcode または Command Lin
 - **構成**：`site/index.html`・`site/assets/`（`tokens.css`＝色・文字・余白の名前つきの値、`styles.css`、`main.js`、`video/`、`img/`）。動画（mp4・webm）と画面の静止画は、**本物の `vc` の画面を、自作の背景の上で撮った**もの（`vc hud-preview` の作り物の内容と、`vc show` のサンプル）。
 - **見る**：`python3 -m http.server 8765 --bind 127.0.0.1 -d site` → <http://127.0.0.1:8765/>。
 - **設定の画像を作り直す**：`scripts/site/render.sh`（`just build` のあと。ffmpeg が要る）。`vc settings-preview` が、設定のウィンドウを、**画面に出さず**（画面の外で）描くので、**画面収録の許可は、要らない**。見本のホーム（`.voice-control/skills` のスキルだけ）と、仮の `HOME` で描くので、利用者のパス・設定・スキルは、画像に入らない。`docs/images/` と `site/assets/img/` へ書く（`settings-*.png`）。
-- **会議の文字起こしの画像**（`meeting-panel.png`・`meeting-summary.png`・`hud-meeting.png`）：`vc transcript-preview --demo [--summary] [--hud]`（作り物の文だけ。取り込まない）で出した**自作のウィンドウ**を、**ウィンドウ番号で** `screencapture -l <番号>` し、`ffmpeg` で縮小（幅 800・上のパネルは 1056）して、`docs/images/` と `site/assets/img/` に置く（全画面は撮らない：利用者の画面・発話を、写さない）。
+- **会議の文字起こしの画像**（`meeting-panel.png`・`meeting-summary.png`・`meeting-live.png`・`hud-meeting.png`）：`vc transcript-preview --demo [--summary] [--hud]`（作り物の文だけ。取り込まない）で出した**自作のウィンドウ**を、**ウィンドウ番号で** `screencapture -l <番号>` し、`ffmpeg` で縮小（幅 800・上のパネルは 1056）して、`docs/images/` と `site/assets/img/` に置く（全画面は撮らない：利用者の画面・発話を、写さない）。
 - **パネル・Markdown のウィンドウ・会話のウィンドウを撮り直す**：`scripts/site/capture.sh all`（**画面収録の許可が要る**。背景が出ていなければ撮らない。約 2 分、画面の上と中央に、自作の背景と、`vc hud-preview`・`vc show`・`vc chat-preview` の表示が出る）→ `scripts/site/encode.sh`（`site/assets/` と `docs/images/` へ。ffmpeg が要る）。撮影のとき、利用者の画面・アプリを、写さない（自作の背景だけ）。`vc` は、`VC=<パス>` で替えられる。
   - **画面収録の許可は、「そのコマンドを動かしているアプリ」に付く**。エージェントが、Tern のように、**ヘルパー（Tern Daemon.app）経由**でシェルを動かすと、責任アプリがヘルパーになり、アプリ本体に許可があっても、`screencapture` は「could not create image from rect」で失敗する（2026-11-15。左上の 8×8 だけを撮って確かめる）。ヘルパーにも許可を付けても、すぐには直らなかった。サービスの再起動（`launchctl kickstart -k gui/$(id -u)/user.tern-remote`）のあと、撮れた（再起動で直ったのか、許可の反映の遅れかは、特定していない）。
   - `screencapture` は、**出力のファイルが既にあると、上書きできずに失敗する**（`capture.sh` は、撮る前に消す）。

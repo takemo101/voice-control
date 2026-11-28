@@ -185,6 +185,7 @@
           <li class="rule spotlight reveal"><svg aria-hidden="true"><use href="#i-hand"/></svg><div><h3>ショートカットで、開始・停止</h3><p>設定 &gt; キー に決めたキーを、押すたびに切り替わります。<strong>画面収録の許可</strong>が要ります（音だけを取り込み、画面は使いません）。動いている間、メニューバーのアイコンが<strong>赤い丸</strong>になります。</p></div></li>
           <li class="rule spotlight reveal" style="--d:60ms"><svg aria-hidden="true"><use href="#i-eye"/></svg><div><h3>相手と自分を、分けて並べる</h3><p>Mac から出ている音が「相手」。マイクをオンにすると「自分」も並びます（初期設定はオフ・ヘッドホン推奨）。コピー・書き出し・履歴でも、区別します。探す・1 文のコピー・1 行の削除もできます。</p></div></li>
           <li class="rule spotlight reveal" style="--d:120ms"><svg aria-hidden="true"><use href="#i-term"/></svg><div><h3>整理・書き出し・自動保存</h3><p>言い直しやつなぎ言葉を、言語モデルで整えます（相手と自分で別のスイッチ。初期設定はオフ）。<strong>Markdown・テキスト・字幕（SRT・VTT）</strong>で書き出せ、保存先を選ぶと、止めたときに自動で書きます。</p></div></li>
+          <li class="rule spotlight reveal" style="--d:150ms"><svg aria-hidden="true"><use href="#i-eye"/></svg><div><h3>いまの話：上に固定、話題ごとの区間カード</h3><p>会話の上に、<strong>いまの話題と要点</strong>が固定で出ます（任意・初期設定はオフ）。話題が変わると、終わった区間の<strong>要約のカード</strong>が会話の途中に入り、その区間の吹き出しを畳めます。更新のたびに、会議の文字がモデルへ送られます。</p></div></li>
           <li class="rule spotlight reveal" style="--d:180ms"><svg aria-hidden="true"><use href="#i-puzzle"/></svg><div><h3>要約：全体・テーマ・選んだ発話</h3><p>「要約」の面で、会議全体や、「決まったこと」「やること」などのテーマ（コメントも書けます）、選んだ発話だけを、まとめます。<strong>話にない数字が出た要約は、出しません。</strong></p></div></li>
         </ul>
         <details class="more">
@@ -199,6 +200,7 @@
     </div>
     <div class="gallery" style="margin-top: var(--space-8)">
       <figure class="reveal"><div class="frame"><img src="assets/img/meeting-summary.png" width="800" height="985" alt="要約の面。会議全体を要約・テーマで絞る・選んだ発話だけを要約。結果は、見出しと箇条書き" loading="lazy"></div><figcaption><b>要約の面</b>　会議全体・テーマ（コメント）・選んだ発話。結果はコピーできます（中身は見本）。</figcaption></figure>
+      <figure class="reveal" style="--d:30ms"><div class="frame"><img src="assets/img/meeting-live.png" width="800" height="985" alt="会話の上に固定された「いまの話」の帯（ここまでの流れを開いたところ）と、途中に入った区間の要約のカード" loading="lazy"></div><figcaption><b>いまの話</b>　上に固定された帯と、話題ごとの区間のカード（任意。中身は見本）。</figcaption></figure>
       <figure class="reveal" style="--d:60ms"><div class="frame"><img src="assets/img/hud-meeting.png" width="1056" height="380" alt="上のパネル。会議の音の波形と、聞こえている文字（確定前は薄い）" loading="lazy"></div><figcaption><b>上のパネル</b>　声に合わせた波形と、聞こえている文字（確定前は薄い）。画面の上に、動いている間だけ出ます。</figcaption></figure>
     </div>
   </div>
@@ -487,6 +489,7 @@ Open the app the user names with: open -a "&lt;exact app name&gt;". Reply: done:
       <details class="reveal"><summary>claude や codex が、選択肢に出ません</summary><div class="body"><p>設定 &gt; 会話 には、<strong>この Mac に入っているエージェントだけ</strong>が出ます（<code>PATH</code> と <code>~/.local/bin</code>・<code>~/.bun/bin</code>・<code>/opt/homebrew/bin</code> などを探します）。選んだあとで消したら、Apple のモデルで答えます。</p></div></details>
       <details class="reveal"><summary>話した内容は記録されますか？</summary><div class="body"><p>文字・画面の内容・入力した文字は、ファイルにもログにも残しません。<strong>例外は 2 つ</strong>。①設定 &gt; 履歴 の「履歴」をオンにしたとき（初期設定はオフ）：入力した文字（会議の文字起こしは、相手と自分の区別と、整理前の文字も）と時刻を、自分だけが読める <code>~/.voice-control/history.jsonl</code> に、決めた日数（初期設定は 7 日）だけ残します。探す・1 件削除・すべて消す、ができます。②会議の文字起こしで、保存先のフォルダを選んだとき（または書き出しの場所を選んだとき）：その場所に、Markdown や字幕を書きます（自分だけが読めます）。音声は、どちらも残しません。</p></div></details>
       <details class="reveal"><summary>会議の文字起こしを使うには？</summary><div class="body"><p>設定 &gt; キー の「音声入力（会議）」にショートカットを決め、押すたびに開始・停止します（画面収録の許可が要ります）。相手の音声が文字になり、自分のマイクも並べたいときは、設定 &gt; 音声入力（会議）でオンにします（ヘッドホン推奨）。要約は、パネルの「要約」の面です。</p></div></details>
+      <details class="reveal"><summary>「いまの話」は、何が送られますか？</summary><div class="body"><p>設定 &gt; 音声入力（会議）の「会議の途中で、いまの話を出す」をオンにしたときだけ動きます（初期設定はオフ）。数件の発話がたまるか 1 分たつたびに、<strong>前回の要約と新しい発話</strong>が、設定 &gt; モデル の「スキルを実行するモデル」へ送られます（初期設定は Mac の中の Apple のモデル。同じ LAN のサーバーを選んでいる場合は、その場所へ送られます）。クラウドへは送りません。</p></div></details>
       <details class="reveal"><summary>「えーと」などを消すには、どうしますか？</summary><div class="body"><p>設定の「音声入力（マイク）」で「つなぎ言葉を消す」をオンにします。消す言葉は、同じ画面で足し引きできます（声で入力するときだけ働きます）。</p></div></details>
       <details class="reveal"><summary>撮った画面は、どこに保存されますか？</summary><div class="body"><p><code>~/.voice-control/shot</code> に 1 枚だけ置きます（自分だけが読めます）。3 分で使えなくなり、終了すると消えます。「パスをコピー」「Finder」を押したときだけ、<code>~/Pictures/voice-control</code> に保存します。画像は、Mac の中のモデルにだけ渡します。</p></div></details>
       <details class="reveal"><summary>画像の文字だけが欲しいときは？</summary><div class="body"><p>撮ったあとのパネルで<strong>「文字起こし」</strong>を押すと、macOS の文字認識で読み取って、そのまま出します。AI を通さないので、写し間違いがありません（最初の 1 回だけ、準備に 30 秒ほどかかります）。</p></div></details>
