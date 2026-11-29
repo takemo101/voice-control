@@ -57,7 +57,10 @@ struct LiveBanner: View {
         HStack(spacing: 10) {
             LiveBadge()
             VStack(alignment: .leading, spacing: 1) {
-                Text(tr("いまの話")).vcFont(11, weight: .semibold).foregroundStyle(TranscriptPalette.teal)
+                HStack(spacing: 8) {
+                    Text(tr("いまの話")).vcFont(11, weight: .semibold).foregroundStyle(TranscriptPalette.teal)
+                    if live.status != .idle { statusLabel(updatedAt: Date()) }   // 最初の更新が、失敗し続けても、「聞いています」のままに、しない
+                }
                 Text(tr("話を聞いています。発話がたまると、ここに「いまの話」が出ます。")).vcFont(11.5).foregroundStyle(.white.opacity(0.55)).lineLimit(2)
             }
         }

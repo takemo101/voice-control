@@ -13,7 +13,7 @@
 | Chat | A chat key, or the Chat window | Questions are answered by Apple's on-device model or an agent you choose (agy, opencode, grok, pi, Claude, Codex…), with optional tools |
 | Meeting transcription | A dedicated shortcut (toggle) | Sound playing from your Mac (and, optionally, your microphone) is transcribed into a chat-shaped panel — tidy, save (Markdown, subtitles) and summarize. Transcription only |
 
-Audio and screen contents never leave your Mac, except where you explicitly choose an external agent (the settings window says so).
+Audio never leaves your Mac. Recognized text (tidy, summaries, “Now”) is processed by the model that runs skills: the on-device Apple model by default, a server on your LAN only at a place you approve, never the cloud. Screen contents leave your Mac only if you explicitly choose an external agent (the settings window says so).
 
 ## Meeting transcription (experimental)
 
@@ -37,12 +37,12 @@ Audio and screen contents never leave your Mac, except where you explicitly choo
 
 - **Keys to press after typing** (Settings > Dictation): add as many as you like with “Add a key” (Enter, ⌘Enter, …). The choices are “Don't send” plus those keys; switch with a shortcut, the menu bar, or the “Current key” setting (no restart).
 - **Paste the last input again** (shortcut in Settings > Keys, or the menu bar) and **copy a recent input** (the last five are kept in memory only).
-- **History** (Settings > Dictation, **off by default**): when on, only the typed text and the time are saved, in `~/.voice-control/history.jsonl` (readable only by you), for 7 days by default. Search, copy, delete one, or delete all. Nothing is sent anywhere.
+- **History** (Settings > History, **off by default**): when on, only the typed text and the time are saved, in `~/.voice-control/history.jsonl` (readable only by you), for 7 days by default. Search, copy, delete one, or delete all. Nothing is sent anywhere.
 - **Text cleanup**: remove filler words (um, uh…), and add a space before English text typed right after a word (never for Japanese).
 
 ## Settings pages
 
-General · Keys · Voice (language, recording, read-aloud) · Dictation · Chat · Models · Skills.
+General · Keys · Voice (language, recording, read-aloud) · Voice input (microphone) · Voice input (meeting) · History · Chat · Models · Skills.
 
 ## Languages
 

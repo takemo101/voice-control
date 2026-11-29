@@ -29,8 +29,10 @@ public struct LiveDigest: Sendable, Equatable {
 /// 更新が起きた時点の、「いまの話」の記録（会話のリストの途中に、入れる目印）。**更新のたびに、1 つ**。
 public struct LiveMark: Sendable, Equatable, Identifiable {
     public let id: UUID
-    /// 更新に使った、最後の発話の時刻（会話のリストの、目印を入れる位置）。
+    /// 更新に使った、最後の発話の時刻（会話のリストの、目印を入れる位置の、代わり：下の発話が、消された・ないとき）。
     public let at: Date
+    /// 更新に使った、**最後の発話**（会話のリストで、目印を、その直後に入れる）。同時刻の別の発話・時刻の並びのずれに、影響されない。
+    public let afterEntry: UUID?
     /// 更新した時刻。
     public let updatedAt: Date
     /// そのときの、いまの話題。
@@ -40,8 +42,8 @@ public struct LiveMark: Sendable, Equatable, Identifiable {
     /// 前回に、なかった要点（この更新で、増えたもの）。
     public let newPoints: [String]
 
-    public init(id: UUID = UUID(), at: Date, updatedAt: Date, topic: String, recent: String? = nil, newPoints: [String]) {
-        self.id = id; self.at = at; self.updatedAt = updatedAt; self.topic = topic; self.recent = recent; self.newPoints = newPoints
+    public init(id: UUID = UUID(), at: Date, afterEntry: UUID? = nil, updatedAt: Date, topic: String, recent: String? = nil, newPoints: [String]) {
+        self.id = id; self.at = at; self.afterEntry = afterEntry; self.updatedAt = updatedAt; self.topic = topic; self.recent = recent; self.newPoints = newPoints
     }
 }
 

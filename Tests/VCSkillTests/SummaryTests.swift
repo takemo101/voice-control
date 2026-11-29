@@ -140,8 +140,11 @@ import Testing
         let script = Script(marks.map { "<summary>\(long)\($0)</summary>" })
         let summarizer = Summarizer(instructionsSetting: nil, chunkBudget: 200) { script.next($0, $1) }
         guard case let .summary(text) = await summarizer.summarize(wide) else { Issue.record("失敗にしない"); return }
-        #expect(text.contains("区間ごとの要約") && text.contains("#### 1／") && text.contains(long + "甲"))   // 全部の区間が、入っている
-        #expect(script.calls.count == (Summarizer.chunkCount(wide, budget: 200)))                          // まとめの呼び出しは、しない
+        let chunks = Summarizer.chunkCount(wide, budget: 200)
+        // 全部の区間が、順に、1 回ずつ、入っている（途中の要約の欠け・入れ替わり・重なりを、捕まえる）
+        let positions = marks.prefix(chunks).map { mark in text.ranges(of: long + mark).map { text.distance(from: text.startIndex, to: $0.lowerBound) } }
+        #expect(positions.allSatisfy { $0.count == 1 } && positions.compactMap(\.first) == positions.compactMap(\.first).sorted())
+        #expect(script.calls.count == chunks)                                                              // まとめの呼び出しは、しない
     }
 
     /// 実際にあった失敗：モデルが、特定の塊で、要約せずに、発話を写した。その塊を半分に分けて、やり直し、会議全体の要約は、出る。
@@ -153,6 +156,38 @@ import Testing
         #expect(await summarizer.summarize(lines) == .summary("- 前の半分\n\n- 後ろの半分"))
         #expect(script.calls.count == 3 && script.calls[1].user.contains("二行目") && !script.calls[1].user.contains("三行目") && script.calls[2].user.contains("三行目"))
         #expect(SummaryGuard.echoesTranscript("- 決まったこと\n- 資料を送る") == false)
+    }
+
+    /// 写しの再試行の境界：1 行の塊は、分けない・深さに上限がある・片方が失敗したら、全体も失敗（呼び出しの数に、上限がある）。
+    @Test func theSplitRetryHasLimitsAndAFailedHalfFailsTheWholeSummary() async {
+        let one = Script(["相手: 一行だけです。\n相手: 一行だけです。"])
+        let single = Summarizer(instructionsSetting: nil) { one.next($0, $1) }
+        #expect(await single.summarize([SummaryLine(speaker: "相手", text: "一行だけです。")]) == .failed(.unreadable) && one.calls.count == 1)   // 1 行は、分けられない
+
+        let echo = "相手: 写し一です。\n相手: 写し二です。\n相手: 写し三です。"
+        let always = Script(Array(repeating: echo, count: 30))
+        let eight = (1...8).map { SummaryLine(speaker: "相手", text: "発話\(["一", "二", "三", "四", "五", "六", "七", "八"][$0 - 1])です。") }
+        #expect(await Summarizer(instructionsSetting: nil) { always.next($0, $1) }.summarize(eight) == .failed(.unreadable))
+        #expect(always.calls.count == 3)                                                                    // 全体 → 半分 → 4 分の 1：深さ 2 の、最初の読めない塊で、止まる（それ以上は、分けない・呼ばない）
+
+        let half = Script([echo, "<summary>- 前の半分</summary>", echo])
+        let four = (1...4).map { SummaryLine(speaker: "相手", text: "発話\(["一", "二", "三", "四"][$0 - 1])です。") }
+        #expect(await Summarizer(instructionsSetting: nil) { half.next($0, $1) }.summarize(four) == .failed(.unreadable))   // 片方が、読めないなら、全体も、失敗
+    }
+
+    /// 閉じる囲みが、途中で切れた答えは、`<summary` の途中までだけを、外す（本文の「<」は、残る）。
+    @Test func aTruncatedClosingTagIsTrimmedButOtherTrailingTextIsKept() {
+        #expect(SummaryGuard.extract("<summary>- 予算は 5 を超える</sum") == .summary("- 予算は 5 を超える"))
+        #expect(SummaryGuard.extract("<summary>- 比較は 3 < 5</") == .summary("- 比較は 3 < 5"))
+        #expect(SummaryGuard.extract("<summary>- 続き<ry") == .summary("- 続き<ry"))               // `<summary` の途中の形ではない：残す
+    }
+
+    /// テーマなしの全体の要約で、まとめの段階が、すべて「該当なし」を返したら、読めない答え（最初の判定と、同じ約束）。
+    @Test func ifEveryCombinedGroupAnswersNothingTheSummaryFailsWithoutAFocus() async {
+        let wide = (1...4).map { SummaryLine(speaker: "相手", text: String(repeating: "い", count: 60) + ["甲", "乙", "丙", "丁"][$0 - 1]) }
+        let script = Script(["<summary>- 一</summary>", "<summary>- 二</summary>", "<summary>NONE</summary>", "<summary>NONE</summary>"])
+        let summarizer = Summarizer(instructionsSetting: nil, chunkBudget: 200) { script.next($0, $1) }
+        #expect(await summarizer.summarize(wide) == .failed(.unreadable))
     }
 
     @Test func aFocusFirstPicksLinesByNumberAndThenSummarizesOnlyThose() async {

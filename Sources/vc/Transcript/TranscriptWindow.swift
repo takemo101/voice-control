@@ -45,7 +45,7 @@ import VCSpeech
             summarize: { [weak self] scope, ids in self?.summarize(scope, ids) },
             delete: { [weak self] id in self?.delete(id) },
             toggleLive: { [weak self] in self?.toggleLive() },
-            deleteMark: { [weak self] id in self?.session.live.removeMark(id: id) },
+            deleteMark: { [weak self] id in self?.session.removeLiveMark(id: id) },
             reveal: { NSWorkspace.shared.activateFileViewerSelecting([$0]) },
             close: { [weak self] in self?.window?.close() }))
         let hosting = NSHostingView(rootView: root.userScaled().environment(\.colorScheme, .dark))

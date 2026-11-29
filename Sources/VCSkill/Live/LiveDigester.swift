@@ -36,13 +36,13 @@ public struct LiveDigester: Sendable {
         guard let extracted = LiveDigestGuard.extract(ToolLoopAgent.withoutThinking(output)) else { return .failure(.unreadable) }
         let text = ([extracted.topic] + extracted.points).joined(separator: "\n")
         let source = ([state.digest?.text ?? ""] + lines.map(\.formatted)).joined(separator: "\n")
-        if let why = LiveDigestGuard.check(text: text, source: source) { return .failure(why) }
+        if let why = SummaryGuard.check(summary: text, source: source) { return .failure(why) }
         var next = state
         let added = extracted.points.filter { !(state.digest?.points.contains($0) ?? false) }
         next.digest = LiveDigest(topic: extracted.topic, points: extracted.points, updatedAt: now)
         // 要点が増えなかった（上限に達している・言い換えだけ）ときは、目印に、何も出ない：新しい発話が、いま言ったことを、別に、1 文にする（失敗しても、更新は、成功のまま）
         let recent = added.isEmpty ? await recentSentence(lines) : nil
-        next.marks.append(LiveMark(at: batch.last?.date ?? now, updatedAt: now, topic: extracted.topic, recent: recent, newPoints: added))   // 更新のたびに、会話のリストへ入れる目印
+        next.marks.append(LiveMark(at: batch.last?.date ?? now, afterEntry: batch.last?.id, updatedAt: now, topic: extracted.topic, recent: recent, newPoints: added))   // 更新のたびに、会話のリストへ入れる目印
         next.consumed.formUnion(batch.map(\.id))
         return .success(next)
     }
@@ -51,7 +51,7 @@ public struct LiveDigester: Sendable {
     private func recentSentence(_ lines: [SummaryLine]) async -> String? {
         guard case let .success(output) = await ask(system: LiveDigestPrompt.recentSystem, user: LiveDigestPrompt.recentUser(lines: lines)),
               let sentence = LiveDigestGuard.extractRecent(ToolLoopAgent.withoutThinking(output)),
-              LiveDigestGuard.check(text: sentence, source: lines.map(\.formatted).joined(separator: "\n")) == nil else { return nil }
+              SummaryGuard.check(summary: sentence, source: lines.map(\.formatted).joined(separator: "\n")) == nil else { return nil }
         return sentence
     }
 
@@ -65,9 +65,6 @@ public struct LiveDigester: Sendable {
     /// 言語モデルへの 1 回の呼び出し（時間の上限つき）。失敗は、要約の失敗の種類に直す。
     private func ask(system: String, user: String) async -> Result<String, SummaryFailure> {
         let complete = self.complete
-        do { return .success(try await ModelCall.withTimeout(timeout) { try await complete(system, user) }) }
-        catch is ModelCall.TimeoutError { return .failure(.timedOut) }
-        catch is CancellationError { return .failure(.failed(tr("取りやめ"))) }
-        catch { return .failure(.failed("\(error)")) }
+        return await ModelCall.attempt(timeout: timeout) { try await complete(system, user) }
     }
 }

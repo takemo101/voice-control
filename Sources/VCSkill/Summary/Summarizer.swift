@@ -75,7 +75,7 @@ public struct Summarizer: Sendable {
                 }
             }
             parts = next
-            if parts.isEmpty { return .nothingRelevant }
+            if parts.isEmpty { return focus == nil ? .failed(.unreadable) : .nothingRelevant }   // 最初の判定と、同じ約束：テーマなしで、すべてが「なし」は、読めない答え
         }
         return .summary(parts[0])
     }
@@ -124,10 +124,7 @@ public struct Summarizer: Sendable {
     /// 言語モデルへの 1 回の呼び出し（時間の上限つき）。失敗は、要約の失敗の種類に直す。
     private func ask(system: String, user: String) async -> Result<String, SummaryFailure> {
         let complete = self.complete
-        do { return .success(try await ModelCall.withTimeout(timeout) { try await complete(system, user) }) }
-        catch is ModelCall.TimeoutError { return .failure(.timedOut) }
-        catch is CancellationError { return .failure(.failed(tr("取りやめ"))) }
-        catch { return .failure(.failed("\(error)")) }
+        return await ModelCall.attempt(timeout: timeout) { try await complete(system, user) }
     }
 
     /// 発話を、何個の塊に分けるか（テスト用）。
