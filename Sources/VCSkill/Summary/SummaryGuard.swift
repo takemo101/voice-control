@@ -103,8 +103,16 @@ public enum SummaryGuard {
     /// 検査。通れば nil。`source`：要約の元（発話の文字・途中の要約）。
     public static func check(summary: String, source: String) -> SummaryFailure? {
         let allowed = TidyGuard.numbers(in: source)
-        if let extra = TidyGuard.numbers(in: summary).subtracting(allowed).sorted().first { return .newNumber(extra) }
+        if let extra = TidyGuard.numbers(in: withoutListMarkers(summary)).subtracting(allowed).sorted().first { return .newNumber(extra) }
         return nil
+    }
+
+    /// 箇条書きの番号（行頭の `1.`・`1)`・`(1)`・`（1）`、文中の `(1)`・`（2）`）を、除く：**要約が、書いた通し番号**で、話の中の数字では、ない（以前は、「話にない数字（1）」で、要約が、捨てられた）。
+    /// 数量・日付・金額などの数字（`3 日`・`1,000 円`）は、残す：作り話の数字は、これまでどおり、見つける。
+    static func withoutListMarkers(_ text: String) -> String {
+        text.precomposedStringWithCompatibilityMapping
+            .replacingOccurrences(of: #"(?m)^[ \t]*\d{1,2}[.)、][ \t]"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"[(（]\d{1,2}[)）]"#, with: "", options: .regularExpression)
     }
 }
 

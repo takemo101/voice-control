@@ -220,4 +220,12 @@ import Testing
         let slow = Summarizer(instructionsSetting: nil, timeout: 0.05) { _, _ in try await Task.sleep(nanoseconds: 5_000_000_000); return "<summary>x</summary>" }
         #expect(await slow.summarize(lines) == .failed(.timedOut))
     }
+    /// 要約が書いた、箇条書きの通し番号は、「話にない数字」にしない。話にない**数量**は、これまでどおり、捨てる。
+    @Test func listMarkersAreNotInventedNumbersButInventedQuantitiesStillAre() {
+        let source = "相手: 来週の会議の準備を進めます。"
+        let numbered = "1. 来週の会議の準備を進める\n2. 資料を送る\n(3) 場所を決める\n（4）日程を確認する"
+        #expect(SummaryGuard.check(summary: numbered, source: source) == nil)
+        #expect(SummaryGuard.check(summary: "- 会議は 5 日に開く", source: source) == .newNumber("5"))
+        #expect(SummaryGuard.check(summary: "1. 会議は 30 分", source: source) == .newNumber("30"))
+    }
 }
