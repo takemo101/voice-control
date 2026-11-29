@@ -11,7 +11,7 @@ public enum SummaryResult: Equatable, Sendable {
 /// 会議の要約（SPEC F82）：発話の並びを、言語モデルで、まとめる。**言語モデルは、スキルを実行するモデル**（Apple・Ollama・OpenAI 互換。クラウドは、使わない）。
 /// - 長い会議は、塊に分けて要約して、途中の要約を、またまとめる（Apple のモデルの文脈は、短い）。
 /// - テーマ（`focus`）を渡すと、それに関する話だけ（なければ `nothingRelevant`）。
-/// - 出力は、信頼しない：`SummaryGuard` が、囲みの取り出しと、**話にない数字**を、検査する。
+/// - 出力は、信頼しない：`SummaryGuard` が、囲みの取り出しだけを、検査する（**検査は、なるべく緩く**：数字・否定の検査は、置かない。利用者の判断：2026-11-29）。
 public struct Summarizer: Sendable {
     /// プロンプト（固定の約束＋まとめ方）を渡して、答えの文字を得る口（テストで、差し替える）。
     public typealias Complete = @Sendable (_ system: String, _ user: String) async throws -> String
@@ -68,7 +68,7 @@ public struct Summarizer: Sendable {
             var next: [String] = []
             for group in groups {
                 if group.count == 1 { next.append(group[0]); continue }
-                switch await call(system: SummaryPrompt.system(instructions: instructions, focus: focus, reducing: true), user: SummaryPrompt.user(parts: group), source: group.joined(separator: "\n")) {
+                switch await call(system: SummaryPrompt.system(instructions: instructions, focus: focus, reducing: true), user: SummaryPrompt.user(parts: group)) {
                 case let .summary(text): next.append(text)
                 case .nothing: continue
                 case let .failed(why): return .failed(why)
@@ -99,8 +99,7 @@ public struct Summarizer: Sendable {
 
     /// 1 つの塊を、要約する。**読めない答え（囲みがない・発話の写し）のときは、塊を半分に分けて、やり直す**（モデルは、特定の塊で、要約せずに、発話を写すことがある。実際に、そうなった：1 つの塊の失敗で、会議全体の要約が、出なかった）。
     private func summarizeChunk(_ chunk: [SummaryLine], focus: String?, depth: Int = 0) async -> Step {
-        let source = chunk.map(\.formatted).joined(separator: "\n")
-        let step = await call(system: SummaryPrompt.system(instructions: instructions, focus: focus, reducing: false), user: SummaryPrompt.user(lines: chunk), source: source)
+        let step = await call(system: SummaryPrompt.system(instructions: instructions, focus: focus, reducing: false), user: SummaryPrompt.user(lines: chunk))
         guard case .failed(.unreadable) = step, chunk.count > 1, depth < 2 else { return step }
         let middle = chunk.count / 2
         var texts: [String] = []
@@ -114,9 +113,9 @@ public struct Summarizer: Sendable {
         return texts.isEmpty ? .nothing : .summary(texts.joined(separator: "\n\n"))
     }
 
-    private func call(system: String, user: String, source: String) async -> Step {
+    private func call(system: String, user: String) async -> Step {
         switch await ask(system: system, user: user) {
-        case let .success(output): return Self.decide(output: output, source: source)
+        case let .success(output): return Self.decide(output: output)
         case let .failure(why): return .failed(why)
         }
     }
@@ -136,13 +135,12 @@ public struct Summarizer: Sendable {
     }
 
     /// モデルの出力 → 1 回の結果（**純粋**：取り出し・検査）。
-    static func decide(output: String, source: String) -> Step {
+    static func decide(output: String) -> Step {
         guard let extracted = SummaryGuard.extract(ToolLoopAgent.withoutThinking(output)) else { return .failed(.unreadable) }
         switch extracted {
         case .nothing: return .nothing
         case let .summary(text):
             if SummaryGuard.echoesTranscript(text) { return .failed(.unreadable) }
-            if let why = SummaryGuard.check(summary: text, source: source) { return .failed(why) }
             return .summary(text)
         }
     }

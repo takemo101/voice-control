@@ -44,7 +44,7 @@ macOS 26 以降・Apple silicon・Swift 6.2 以降（Xcode または Command Lin
 | `vc eval-plan corpus/plan.tsv --set dev\|test` | 依頼を複数のステップに分ける判断（言語モデル）と、各ステップのスキルの選び方の当たり率。dev は調整用・test は最後に 1 回（Tiny-Jev のモデルと、言語モデルが要る。実行はしない） |
 | `scripts/eval-skills.py [--engine apple\|ollama:<モデル>] [--rounds N] [--skill <名前>]` | **全スキルを、言語モデルで動かし、依頼から、正しいコマンドが出るか**を数える（`corpus/skills.tsv`。`--dry-run`：実行しない。一時の `VC_HOME` で、利用者の設定・クリップボードには触れない。Tiny-Jev は使わず、スキルを指定する）。スキルの本文・実行者を変えたら、これで、エンジンごとに測る |
 | `just eval` | 「操作の依頼か」の判定（当てはまるスキルがないとき、既定スキルに回すか）の当たり率（`vc eval-gate corpus/gate.tsv`。Tiny-Jev のモデルが要る。実機は操作しない） |
-| `vc tidy` / `vc eval-tidy corpus/tidy.tsv [--set dev\|test]` | 整理モード（F79）の、1 文の確認と、当たり率（タグ・数字・否定・長さの検査を通るか）。言語モデルは、設定のスキルを実行するモデル（Apple 以外を使うときは、`--engine`）。Apple で測るときは、空の `VC_HOME` に `{"engine":"apple"}` |
+| `vc tidy` / `vc eval-tidy corpus/tidy.tsv [--set dev\|test]` | 整理モード（F79）の、1 文の確認と、当たり率（タグ・長さの検査を通るか）。言語モデルは、設定のスキルを実行するモデル（Apple 以外を使うときは、`--engine`）。Apple で測るときは、空の `VC_HOME` に `{"engine":"apple"}` |
 | `vc summary <会議の.txt> [--focus <テーマ>]` / `vc eval-summary corpus/summary` | 会議の要約（F82）の、1 件の確認と、作り物の会議 5 件での当たり率（`# expect:` の条件）。長い会議の分け方・テーマの絞り込みも通る |
 | `vc menu-preview [--state listening\|starting\|stopped] [--submenu]` | メニューバーのメニューを、自作の状態で開いて見せる（見た目の確認。画面には、メニューバーの項目が、一時的に出る。撮るときは、メニューのウィンドウだけを、ウィンドウ番号で撮る）。直近の入力は、作り物の文 |
 | `vc live <会議の.txt> [--batch N]` / `vc eval-live corpus/live` | いまの話（F83）：会議の文字を、10 秒おきに N 件（既定 5）ずつ渡して、途中結果を作る／作り物の会議 5 件で、最後の途中結果が、`# must`（各話題の要点）・`# now`（いまの話題）・`# mustnot`（差し込まれた語が、題に出ない）を満たすかを数える。**使ったエンジンが、結果に出る**。Apple で測るときは、空の `VC_HOME` に `{"engine":"apple"}` |

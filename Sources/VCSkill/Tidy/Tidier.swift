@@ -17,7 +17,7 @@ public enum TidyResult: Equatable, Sendable {
 }
 
 /// 認識した文字を、言語モデルで整える（整理モード。SPEC F79）。**言語モデルは、スキルを実行するモデル**（`Engine`：Apple・Ollama・OpenAI 互換）。
-/// 出力は、信頼しない：`TidyGuard` が、取り出し・数字・否定・長さを、検査する。通らない・遅い・失敗は、**元の文字**。
+/// 出力は、信頼しない：`TidyGuard` が、取り出し・長さを、検査する。通らない・遅い・失敗は、**元の文字**。
 public struct Tidier: Sendable {
     public let engine: Engine
     /// 設定 `tidyInstructions`（なければ、既定）。

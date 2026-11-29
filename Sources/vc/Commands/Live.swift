@@ -94,7 +94,7 @@ struct EvalLiveCommand: Command {
         heading("いまの話（\(total) 件・\(batch) 件ずつ）")
         kv("エンジン", engineLabel(context.engine), width: 10)
         kv("合格", "\(passed)/\(total)（\(Int((Double(passed) / Double(max(total, 1)) * 100).rounded()))%）", width: 10)
-        kv("失敗", "\(failures) 回（出力を読めない・話にない数字・遅い など）", width: 10)
+        kv("失敗", "\(failures) 回（出力を読めない・遅い など）", width: 10)
         kv("平均", String(format: "%.1f 秒/件", seconds / Double(max(total, 1))), width: 10)
         for line in report { print("  ✗ " + line) }
     }

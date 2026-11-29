@@ -118,15 +118,11 @@ import Testing
         let broken = Script([same, "THROW"])
         let still = try await digester(broken).advance(before, pending: lines(["決定は来週にしましょう。"]), now: base).get()
         #expect(still.marks[0].recent == nil && still.digest?.topic == "予算")                                  // 「この間」が作れなくても、更新は、成功
-        let invented = Script([same, "<recent>予算は 900 万円になった</recent>"])
-        #expect(try await digester(invented).advance(before, pending: lines(["決定は来週にしましょう。"]), now: base).get().marks[0].recent == nil)   // 話にない数字
     }
 
-    @Test func aNumberThatWasNeverSaidIsRefusedAndAFailureLeavesTheStateAsItWas() async throws {
+    @Test func aFailureLeavesTheStateAsItWas() async throws {
         let batch = lines(["来週のリリースを確認します。"])
         let before = LiveDigestState(digest: LiveDigest(topic: "前の話", points: ["前の要点"], updatedAt: base), consumed: [])
-        let invented = Script(["<topic>日程</topic><points>- 予算は 500 万円</points>"])
-        #expect(await digester(invented).advance(before, pending: batch, now: base) == .failure(.newNumber("500")))
         let down = Script(["THROW"])
         let failed = await digester(down).advance(before, pending: batch, now: base)
         guard case .failure(.failed) = failed else { Issue.record("接続できないときは、失敗になる"); return }

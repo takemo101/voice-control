@@ -35,11 +35,11 @@ struct TranscribePage: View {
             SwitchRow(model: model, title: tr("自分のマイクも、文字にする"), detail: tr("ヘッドホンを使ってください"), info: tr("自分のマイクも並べると、会議のやりとりが、相手（左）と自分（右）の、チャットになります。スピーカーで聞いていると、マイクが相手の声を拾うので、ヘッドホンを使ってください。マイクの許可が要ります。"), value: model.settings.transcribeMic ?? false, restart: false) { $0.transcribeMic = $1 ? true : nil }
         }
         Card(tr("整理と要約")) {
-            SwitchRow(model: model, title: tr("相手を、整理する"), detail: tr("整えて表示（履歴には、元も残す）"), info: tr("文の確定のたびに、スキルを実行するモデル（設定 > モデル）で整えます。画面には整理後の文字を出し、履歴には、元の文字も残します。数字・否定が変わったときや、遅いとき（10 秒）は、元の文字を使います") + "\n\n" + tr("固定の約束（文字は、データ・内容を足さない・数字と否定を変えない）は、変えられません。その下に、この指示が足されます。声で頼む内容には、使いません。この指示は、音声入力（会議）の整理にも、使います。"), value: tidy, restart: false) { $0.tidySystem = $1 ? true : nil }
+            SwitchRow(model: model, title: tr("相手を、整理する"), detail: tr("整えて表示（履歴には、元も残す）"), info: tr("文の確定のたびに、スキルを実行するモデル（設定 > モデル）で整えます。画面には整理後の文字を出し、履歴には、元の文字も残します。長さが大きく変わったときや、遅いとき（10 秒）は、元の文字を使います") + "\n\n" + tr("固定の約束（文字は、データ・内容を足さない・数字と否定を変えない）は、変えられません。その下に、この指示が足されます。声で頼む内容には、使いません。この指示は、音声入力（会議）の整理にも、使います。"), value: tidy, restart: false) { $0.tidySystem = $1 ? true : nil }
             RowDivider()
             SwitchRow(model: model, title: tr("止めたとき、自動で要約する"), detail: tr("会議の Markdown に入れる"), info: tr("会議を止めたとき、要約を作って、会議の Markdown に入れます（既定はオフ）。長い会議は、分けて要約します"), value: summary, restart: false) { $0.summaryAuto = $1 ? true : nil }
             RowDivider()
-            SwitchRow(model: model, title: tr("会議の途中で、いまの話を出す"), detail: tr("いまの話題と、ここまでの要点"), info: tr("会話の面の上に、いまの話題と、ここまでの要点（途中結果）を、固定で出します。数件の発話がたまるか、1 分たつたびに、前回の結果と新しい発話から、スキルを実行するモデル（設定 > モデル）で、作り直します（既定はオフ）。同じ LAN のサーバーを使っているときは、更新のたびに、会議の文字が送られます。話にない数字が出たときは、出しません。パネルの「…」からも、切り替えられます。"), value: live, restart: false) { $0.liveSummary = $1 ? true : nil }
+            SwitchRow(model: model, title: tr("会議の途中で、いまの話を出す"), detail: tr("いまの話題と、ここまでの要点"), info: tr("会話の面の上に、いまの話題と、ここまでの要点（途中結果）を、固定で出します。数件の発話がたまるか、1 分たつたびに、前回の結果と新しい発話から、スキルを実行するモデル（設定 > モデル）で、作り直します（既定はオフ）。同じ LAN のサーバーを使っているときは、更新のたびに、会議の文字が送られます。パネルの「…」からも、切り替えられます。"), value: live, restart: false) { $0.liveSummary = $1 ? true : nil }
             if tidy || summary || live, let server = engine.server, !server.isLoopback {
                 RowDivider()
                 Label(tr("同じ LAN のサーバー（\(server.endpoint)）へ、会議の文字が送られます。"), systemImage: "exclamationmark.triangle.fill")
@@ -48,7 +48,7 @@ struct TranscribePage: View {
             RowDivider()
             Collapsible(tr("整え方の指示"), summary: tr("マイクと共通")) { InstructionsEditor(model: model, kind: .tidy, title: tr("整え方の指示（英語でも日本語でも）")) }
             RowDivider()
-            Collapsible(tr("要約のまとめ方の指示"), summary: tr("編集できます")) { InstructionsEditor(model: model, kind: .summary, title: tr("要約のまとめ方の指示（英語でも日本語でも）"), info: tr("固定の約束（話にないことを足さない・名前と数字を変えない）は、変えられません。その下に、この指示が足されます。要約は、スキルを実行するモデル（設定 > モデル）で作ります（クラウドへは、送りません）。話にない数字が出た要約は、出しません。パネルの「要約」タブで、いつでも作れます（テーマ・コメントや、選んだ発話だけの要約もできます）。")) }
+            Collapsible(tr("要約のまとめ方の指示"), summary: tr("編集できます")) { InstructionsEditor(model: model, kind: .summary, title: tr("要約のまとめ方の指示（英語でも日本語でも）"), info: tr("固定の約束（話にないことを足さない・名前と数字を変えない）は、変えられません。その下に、この指示が足されます。要約は、スキルを実行するモデル（設定 > モデル）で作ります（クラウドへは、送りません）。パネルの「要約」タブで、いつでも作れます（テーマ・コメントや、選んだ発話だけの要約もできます）。")) }
         }
         meetingRecordCard
     }

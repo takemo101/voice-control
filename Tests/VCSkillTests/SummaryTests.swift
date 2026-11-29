@@ -74,14 +74,6 @@ import Testing
         #expect(SummaryGuard.extract("<summary>- 3 < 5 と話した</summary>") == .summary("- 3 < 5 と話した"))   // 数式の「<」は、囲みではない
     }
 
-    @Test func aNumberThatIsNotInTheSourceIsRefusedButDroppingNumbersIsFine() {
-        let source = "来週のリリースは3日です。予算は500万円。"
-        #expect(SummaryGuard.check(summary: "リリースは3日。", source: source) == nil)
-        #expect(SummaryGuard.check(summary: "リリースは、来週。", source: source) == nil)                 // 数字を減らすのは、よい
-        #expect(SummaryGuard.check(summary: "リリースは5日。", source: source) == .newNumber("5"))
-        #expect(SummaryGuard.check(summary: "予算は５００万円。", source: source) == nil)                  // 全角と半角は、同じ数
-    }
-
     @Test func pickedLineNumbersMustBeRealAndNothingIsTold() {
         #expect(SummaryGuard.extractLines("<lines>1, 3、2</lines>", count: 3) == [1, 2, 3])
         #expect(SummaryGuard.extractLines("<lines>NONE</lines>", count: 3) == [] && SummaryGuard.extractLines("<lines></lines>", count: 3) == [])
@@ -206,11 +198,6 @@ import Testing
         let unreadable = Summarizer(instructionsSetting: nil) { _, _ in "<transcript>写しただけ</transcript>" }
         #expect(await unreadable.summarize(lines) == .failed(.unreadable))
         #expect(await unreadable.summarize([]) == .failed(.empty))
-    }
-
-    @Test func anInventedNumberFailsTheSummaryInsteadOfShowingIt() async {
-        let summarizer = Summarizer(instructionsSetting: nil) { _, _ in "<summary>リリースは 5 日</summary>" }
-        #expect(await summarizer.summarize(lines) == .failed(.newNumber("5")))
     }
 
     @Test func aSlowOrFailingModelBecomesAReasonNotACrash() async {

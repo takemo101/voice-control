@@ -2,14 +2,10 @@ import Foundation
 import VCCore
 
 /// 整理の結果を、**コードで検査する**（SPEC F79(4)）。通らなければ、**元の文字を入力する**（言語モデルの出力は、信頼しない）。
-/// 検査は、「整える」を、**元の文字の書き換えだけ**に、縛るもの：新しい数字・否定の増減・極端な長さの変化は、内容を、変えた可能性が高い。
+/// 検査は、「整える」の、**極端な長さの変化**（別の文を作った・ほとんど消した）だけを、断る（**検査は、なるべく緩く**：数字・否定の検査は、置かない。利用者の判断：2026-11-29）。
 public enum TidyRejection: Error, Equatable, CustomStringConvertible, Sendable {
     /// 出力から、`<tidied_text>` を、取り出せない。
     case unreadable
-    /// 元になかった数字が、出てきた。
-    case newNumber
-    /// 否定の語の数が、変わった（自分で言い直した文を除く）。
-    case negationChanged
     /// 長さが、極端に違う。
     case lengthChanged
     /// モデルが、失敗した・使えない。
@@ -20,8 +16,6 @@ public enum TidyRejection: Error, Equatable, CustomStringConvertible, Sendable {
     public var description: String {
         switch self {
         case .unreadable: return tr("整理の結果を読めませんでした")
-        case .newNumber: return tr("整理で数字が変わったので、元の文字を入れました")
-        case .negationChanged: return tr("整理で否定が変わったので、元の文字を入れました")
         case .lengthChanged: return tr("整理で長さが大きく変わったので、元の文字を入れました")
         case let .failed(why): return tr("整理できませんでした（\(why)）")
         case .timedOut: return tr("整理が間に合いませんでした")
@@ -68,37 +62,9 @@ public enum TidyGuard {
 
     /// 検査。通れば nil、通らなければ、その理由。
     public static func check(original: String, tidied: String) -> TidyRejection? {
-        // 数字：整理後の数字は、元にあったものだけ（言い直しで、減るのは、よい。新しい数字は、内容を変えた）
-        if !numbers(in: tidied).isSubset(of: numbers(in: original)) { return .newNumber }
-        // 否定：増えたら、不可。減るのは、**自分で言い直した文**（「行かない、いや行く」）だけ
-        let before = negations(in: original), after = negations(in: tidied)
-        if after > before || (after < before && !hasSelfCorrection(original)) { return .negationChanged }
         // 長さ
         let o = Double(original.count), t = Double(tidied.count)
         if abs(o - t) > Double(lengthSlack), !(lengthRange.contains(t / max(o, 1))) { return .lengthChanged }
         return nil
-    }
-
-    // MARK: 部品
-
-    /// 数（0〜9 のつながり）の集まり。全角は、半角にそろえる。
-    public static func numbers(in text: String) -> Set<String> {
-        let normalized = text.precomposedStringWithCompatibilityMapping
-        let regex = try! NSRegularExpression(pattern: "[0-9]+")   // 固定の正規表現
-        let range = NSRange(normalized.startIndex..., in: normalized)
-        return Set(regex.matches(in: normalized, range: range).compactMap { Range($0.range, in: normalized).map { String(normalized[$0]) } })
-    }
-
-    /// 否定の語の数（日本語：ない・なかっ・なく・ません・ず・ぬ／英語：no・not・n't・never・without・cannot）。
-    static func negations(in text: String) -> Int {
-        let normalized = text.precomposedStringWithCompatibilityMapping.lowercased()
-        let regex = try! NSRegularExpression(pattern: "ない|なかっ|なく|ません|ず|ぬ|n't|\\bnot\\b|\\bno\\b|\\bnever\\b|\\bwithout\\b|\\bcannot\\b")   // l10n-skip：照合に使う語（画面に出ない）
-        return regex.numberOfMatches(in: normalized, range: NSRange(normalized.startIndex..., in: normalized))
-    }
-
-    /// 自分で言い直した文か（言い直しの印がある）。
-    static func hasSelfCorrection(_ text: String) -> Bool {
-        let normalized = text.precomposedStringWithCompatibilityMapping.lowercased()
-        return ["いや", "違う", "ちがう", "じゃなくて", "ではなく", "間違え", "間違い", "訂正", "i mean", "no wait", "sorry", "rather", "actually"].contains { normalized.contains($0) }   // l10n-skip：照合に使う語（画面に出ない）
     }
 }

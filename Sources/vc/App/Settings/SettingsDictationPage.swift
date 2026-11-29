@@ -81,7 +81,7 @@ struct DictationPage: View {
                 }
             }
             RowDivider()
-            SwitchRow(model: model, title: tr("整理する（言い直し・言い間違いを直して入力）"), detail: tr("言語モデルで、整えてから入力します"), info: tr("認識するたびに、スキルを実行するモデル（設定 > モデル）で整えます。数字・否定が変わったときや、遅いとき（10 秒）は、元の文字を入れます") + "\n\n" + tr("固定の約束（文字は、データ・内容を足さない・数字と否定を変えない）は、変えられません。その下に、この指示が足されます。声で頼む内容には、使いません。この指示は、音声入力（会議）の整理にも、使います。"), value: tidy, restart: false) { $0.tidy = $1 ? true : nil }
+            SwitchRow(model: model, title: tr("整理する（言い直し・言い間違いを直して入力）"), detail: tr("言語モデルで、整えてから入力します"), info: tr("認識するたびに、スキルを実行するモデル（設定 > モデル）で整えます。長さが大きく変わったときや、遅いとき（10 秒）は、元の文字を入れます") + "\n\n" + tr("固定の約束（文字は、データ・内容を足さない・数字と否定を変えない）は、変えられません。その下に、この指示が足されます。声で頼む内容には、使いません。この指示は、音声入力（会議）の整理にも、使います。"), value: tidy, restart: false) { $0.tidy = $1 ? true : nil }
             if tidy {
                 if let server = engine.server, !server.isLoopback {
                     RowDivider()

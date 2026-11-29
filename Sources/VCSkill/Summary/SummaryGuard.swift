@@ -7,8 +7,6 @@ public enum SummaryFailure: Error, Equatable, CustomStringConvertible, Sendable 
     case empty
     /// 出力から、`<summary>` を、取り出せない。
     case unreadable
-    /// 話になかった数字が、出てきた（作り話の恐れ）。
-    case newNumber(String)
     /// 言語モデルが、失敗した・使えない。
     case failed(String)
     /// 時間内に、終わらなかった。
@@ -18,14 +16,13 @@ public enum SummaryFailure: Error, Equatable, CustomStringConvertible, Sendable 
         switch self {
         case .empty: return tr("要約する発話が、ありません")
         case .unreadable: return tr("要約の結果を読めませんでした")
-        case let .newNumber(number): return tr("要約に、話にない数字（\(number)）が出たので、出しません")
         case let .failed(why): return tr("要約できませんでした（\(why)）")
         case .timedOut: return tr("要約が間に合いませんでした")
         }
     }
 }
 
-/// 要約の出力の検査（**コード**。モデルの出力は、信頼しない）：「要約」の囲みから取り出す・**元の話にない数字を、出さない**（要約は、数字を減らすのはよいが、足してはいけない）。
+/// 要約の出力の検査（**コード**。モデルの出力は、信頼しない）：「要約」の囲みから取り出す（**検査は、なるべく緩く**：数字・否定の検査は、置かない。利用者の判断：2026-11-29）。
 public enum SummaryGuard {
     /// 取り出し結果。
     public enum Extracted: Equatable {
@@ -42,7 +39,7 @@ public enum SummaryGuard {
             body = String(response[open.upperBound...])
         } else {
             // 「要約」の囲みが、ない：Markdown で、答えさせると、小さなモデルは、囲みを、書かずに、見出しと箇条書きだけを返す。
-            // 入力の囲み（transcript・parts）を、写していない、空でない答えは、そのまま、要約として受ける（話にない数字は、あとで、検査する）
+            // 入力の囲み（transcript・parts）を、写していない、空でない答えは、そのまま、要約として受ける
             body = response
             if body.contains("<transcript") || body.contains("<parts") { return nil }
         }
@@ -92,19 +89,12 @@ public enum SummaryGuard {
         return result.sorted()
     }
 
-    /// 要約ではなく、**発話を、そのまま写した**答えか（行の半分以上が、「相手:」「自分:」で始まる）。モデルは、特定の塊で、要約せずに、入力を写すことがある（話にない数字は、出ないので、数字の検査では、見つからない）。
+    /// 要約ではなく、**発話を、そのまま写した**答えか（行の半分以上が、「相手:」「自分:」で始まる）。モデルは、特定の塊で、要約せずに、入力を写すことがある。
     static func echoesTranscript(_ text: String) -> Bool {
         let lines = text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         guard lines.count >= 2 else { return false }
         let spoken = lines.filter { $0.hasPrefix("相手:") || $0.hasPrefix("自分:") || $0.hasPrefix("相手：") || $0.hasPrefix("自分：") }.count   // l10n-skip：照合に使う語（画面に出ない）
         return spoken * 2 >= lines.count
-    }
-
-    /// 検査。通れば nil。`source`：要約の元（発話の文字・途中の要約）。
-    public static func check(summary: String, source: String) -> SummaryFailure? {
-        let allowed = TidyGuard.numbers(in: source)
-        if let extra = TidyGuard.numbers(in: summary).subtracting(allowed).sorted().first { return .newNumber(extra) }
-        return nil
     }
 }
 

@@ -3,7 +3,7 @@ import VCCore
 
 /// いまの話（SPEC F83）：発話の流れから、**ここまでの要点と、いまの話題**を、少しずつ作り直す。
 /// - 毎回、**前回の要約＋新しい発話**だけを渡す（全文を、毎回は、読まない）。結果は、前回のものを、上書きする。
-/// - 出力は、信頼しない：`LiveDigestGuard` が、取り出しと、**話にない数字**を、検査する。**失敗しても、状態は、変えない**（発話は、次の更新で、また渡る）。
+/// - 出力は、信頼しない：`LiveDigestGuard` が、取り出しと、長さの切り詰めだけを行う（数字の検査は、置かない：利用者の判断・2026-11-29）。**失敗しても、状態は、変えない**（発話は、次の更新で、また渡る）。
 public struct LiveDigester: Sendable {
     public typealias Complete = Summarizer.Complete
 
@@ -35,8 +35,6 @@ public struct LiveDigester: Sendable {
         }
         guard let extracted = LiveDigestGuard.extract(ToolLoopAgent.withoutThinking(output)) else { return .failure(.unreadable) }
         let text = ([extracted.topic] + extracted.points).joined(separator: "\n")
-        let source = ([state.digest?.text ?? ""] + lines.map(\.formatted)).joined(separator: "\n")
-        if let why = SummaryGuard.check(summary: text, source: source) { return .failure(why) }
         var next = state
         let added = extracted.points.filter { !(state.digest?.points.contains($0) ?? false) }
         next.digest = LiveDigest(topic: extracted.topic, points: extracted.points, updatedAt: now)
@@ -47,11 +45,10 @@ public struct LiveDigester: Sendable {
         return .success(next)
     }
 
-    /// 新しい発話が、いま言ったことの 1 文（話にない数字が出た・読めない・失敗なら nil）。
+    /// 新しい発話が、いま言ったことの 1 文（読めない・失敗なら nil）。
     private func recentSentence(_ lines: [SummaryLine]) async -> String? {
         guard case let .success(output) = await ask(system: LiveDigestPrompt.recentSystem, user: LiveDigestPrompt.recentUser(lines: lines)),
-              let sentence = LiveDigestGuard.extractRecent(ToolLoopAgent.withoutThinking(output)),
-              SummaryGuard.check(summary: sentence, source: lines.map(\.formatted).joined(separator: "\n")) == nil else { return nil }
+              let sentence = LiveDigestGuard.extractRecent(ToolLoopAgent.withoutThinking(output)) else { return nil }
         return sentence
     }
 
