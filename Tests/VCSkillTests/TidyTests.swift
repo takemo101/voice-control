@@ -22,19 +22,6 @@ import Testing
 
     // MARK: 検査
 
-    @Test func aNumberThatWasNotSpokenIsRefusedButASelfCorrectedNumberMayDisappear() {
-        #expect(TidyGuard.check(original: "会議は3時からです", tidied: "会議は4時からです。") == .newNumber)
-        #expect(TidyGuard.check(original: "会議は３時からです", tidied: "会議は3時からです。") == nil)   // 全角と半角は、同じ数
-        #expect(TidyGuard.check(original: "えーと明日の会議は3時、いや4時からです", tidied: "明日の会議は4時からです。") == nil)   // 言い直しで、3 が消えるのは、よい
-    }
-
-    @Test func aNegationMayNotBeAddedAndMayOnlyDisappearWhenTheSpeakerCorrectedThemselves() {
-        #expect(TidyGuard.check(original: "それは問題だと思います", tidied: "それは問題ではないと思います。") == .negationChanged)   // 増えた
-        #expect(TidyGuard.check(original: "それは問題ないと思います", tidied: "それは問題があると思います。") == .negationChanged)   // 消えた（言い直しではない）
-        #expect(TidyGuard.check(original: "明日は行かない、いや行きます", tidied: "明日は行きます。") == nil)   // 言い直し
-        #expect(TidyGuard.check(original: "I do not agree with that", tidied: "I do not agree with that.") == nil)
-    }
-
     @Test func anExtremeChangeOfLengthIsRefusedButShortTextsMayChangeByAFewCharacters() {
         let original = String(repeating: "あ", count: 60)
         #expect(TidyGuard.check(original: original, tidied: "あ") == .lengthChanged)
@@ -49,7 +36,7 @@ import Testing
         #expect(Tidier.decide(output: "<tidied_text>明日の会議は4時からです。</tidied_text>", original: original) == .tidied("明日の会議は4時からです。"))
         #expect(Tidier.decide(output: "明日の会議は4時からです。", original: original) == .tidied("明日の会議は4時からです。"))   // タグなし：重なるので、受ける
         #expect(Tidier.decide(output: "Затем, пожалуйста, отправьте данные.", original: original) == .kept(original, reason: .unreadable))   // 別の言語へそれた
-        #expect(Tidier.decide(output: "<tidied_text>明日の会議は9時からです。</tidied_text>", original: original) == .kept(original, reason: .newNumber))
+        #expect(Tidier.decide(output: "<tidied_text>あ</tidied_text>", original: String(repeating: "明日の会議は、", count: 12)) == .kept(String(repeating: "明日の会議は、", count: 12), reason: .lengthChanged))
         #expect(Tidier.decide(output: "<think>考え中</think><tidied_text>明日の会議は4時からです。</tidied_text>", original: original) == .tidied("明日の会議は4時からです。"))   // 考える部分は、捨てる
     }
 

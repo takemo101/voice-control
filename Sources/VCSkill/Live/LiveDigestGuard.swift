@@ -1,6 +1,6 @@
 import Foundation
 
-/// いまの話の出力の検査（**コード**。モデルの出力は、信頼しない）：囲みから、題と要点を取り出す・長さを切る・**話にない数字を出さない**。
+/// いまの話の出力の検査（**コード**。モデルの出力は、信頼しない）：囲みから、題と要点を取り出す・長さを切る（**数字の検査は、置かない**：利用者の判断・2026-11-29）。
 public enum LiveDigestGuard {
     public static let maxTopicLength = 30
     public static let maxPoints = 5

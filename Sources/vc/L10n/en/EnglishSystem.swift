@@ -39,8 +39,6 @@ extension EnglishTables {
         "description が長い（%@ 文字。%@ まで）": "description is too long (%1$@ characters; the limit is %2$@)",
         "triggers が多い（%@ 件。%@ まで）": "Too many triggers (%@; at most %@)",
         "整理の結果を読めませんでした": "Could not read the tidy result",
-        "整理で数字が変わったので、元の文字を入れました": "The tidy step changed a number, so the original text was typed",
-        "整理で否定が変わったので、元の文字を入れました": "The tidy step changed a negation, so the original text was typed",
         "整理で長さが大きく変わったので、元の文字を入れました": "The tidy step changed the length a lot, so the original text was typed",
         "整理できませんでした（%@）": "Could not tidy (%@)",
         "整理が間に合いませんでした": "Tidying took too long",
