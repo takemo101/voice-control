@@ -139,6 +139,12 @@ import VCSpeech
         #expect(shape(log.rows(matching: "三つ目", marks: marks)) == ["三つ目です。"])           // 探しているときは、出さない
         #expect(shape(log.rows(marks: [mark("早い", at: -1)])).first == "【早い】")               // 最初の発話より前の時刻は、先頭
     }
+    /// コピーした文字は、貼り付け先で、そのまま読める：題の行と、箇条書き。
+    @Test func theCopiedTextOfTheCurrentTopicAndOfAMarkIsAHeadlineWithBullets() {
+        let digest = LiveDigest(topic: "予算の見直し", points: ["広告費を減らす案", "決定は来週"], updatedAt: Date())
+        #expect(digest.copyText == "いまの話：予算の見直し\n- 広告費を減らす案\n- 決定は来週")
+        #expect(mark("予算", at: 0).copyText == "予算\n- 要点")
+    }
 }
 
 /// 相手（会議の音）の整理は `tidySystem`・自分の声の整理は `tidy`：別々のスイッチ（F79・F80）。

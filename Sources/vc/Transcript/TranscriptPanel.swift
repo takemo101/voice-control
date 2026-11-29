@@ -86,7 +86,7 @@ struct TranscriptPanelView: View {
                     .padding(.horizontal, 18).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading).background(TranscriptPalette.orange.opacity(0.10))
             }
             WrapUpBanner(wrapUp: session.wrapUp, reveal: actions.reveal)
-            if panel.tab == .chat, panel.liveOn { LiveBanner(live: live, session: session, panel: panel) }
+            if panel.tab == .chat, panel.liveOn { LiveBanner(live: live, session: session, panel: panel, copy: actions.copyOne) }
             if panel.tab == .summary {
                 SummaryTab(session: session, panel: panel, actions: actions)
             } else {
@@ -173,7 +173,7 @@ struct TranscriptPanelView: View {
                             Bubble(entry: entry, startsGroup: startsGroup, panel: panel, copy: { actions.copyOne(entry.text) }, delete: { actions.delete(entry.id) })
                                 .padding(.top, startsGroup ? 8 : 0)
                         case let .mark(mark):
-                            LiveMarkRow(mark: mark, delete: { actions.deleteMark(mark.id) })
+                            LiveMarkRow(mark: mark, copy: actions.copyOne, delete: { actions.deleteMark(mark.id) })
                         }
                     }
                     if panel.query.isEmpty { liveBubble }

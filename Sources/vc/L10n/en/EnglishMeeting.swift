@@ -121,7 +121,6 @@ extension EnglishTables {
         "テーマやコメント（⇧Return で改行）": "Topic or comment (⇧Return for a new line)",
         "システム音声の取り込みが、止まりました（OS が止めました）。もう一度、始められます": "System audio capture stopped (the OS stopped it). You can start again.",
         "最近の入力（選ぶとコピー）": "Recent inputs (select to copy)",
-        "%@ 更新": "Updated %@",
         "いまの話": "Now",
         "いまの話の帯：オフにする": "Turn off the “Now” banner",
         "いまの話の帯：オンにする": "Turn on the “Now” banner",
@@ -133,10 +132,13 @@ extension EnglishTables {
         "会議が長いため、区間ごとの要約を、そのまま並べています。": "The meeting is long, so the summaries of each part are listed as they are.",
         "いまの話題と、ここまでの要点": "Current topic and key points so far",
         "ここまでの要約（会議中の途中結果）": "Summary so far (interim result during the meeting)",
-        "すべて見る（%@）": "Show all (%@)",
         "会話の面の上に、いまの話題と、ここまでの要点（途中結果）を、固定で出します。数件の発話がたまるか、1 分たつたびに、前回の結果と新しい発話から、スキルを実行するモデル（設定 > モデル）で、作り直します（既定はオフ）。同じ LAN のサーバーを使っているときは、更新のたびに、会議の文字が送られます。話にない数字が出たときは、出しません。パネルの「…」からも、切り替えられます。": "Pins the current topic and the key points so far (an interim result) above the conversation. It is rebuilt from the previous result and the new sentences with the model that runs skills (Settings > Models) every few sentences or every minute (off by default). With a server on your LAN, the meeting text is sent each time it updates. A result with a number that was not said is not shown. You can also switch it from “…” in the panel.",
         "いまの話の移り変わり": "How the current topic changed",
         "この目印を消す": "Delete this marker",
         "この目印を消す（発話は、残ります）": "Delete this marker (the sentences stay)",
+        "押すと、要点を、すべて見られます": "Click to see all the points",
+        "押すと、閉じます": "Click to collapse",
+        "新": "New",
+        "新しい要点": "New point",
     ]
 }

@@ -85,7 +85,7 @@ import VCSkill
     func removeMark(id: UUID) { state.marks.removeAll { $0.id == id } }
 
     /// 見た目の確認用：作り物の状態を、差し込む。
-    func seed(_ state: LiveDigestState, status: Status = .idle) { self.state = state; self.status = status }
+    func seed(_ state: LiveDigestState, status: Status = .idle, fresh: Set<String> = []) { self.state = state; self.status = status; freshPoints = fresh }
 
     /// 前回になかった要点を、数秒だけ、「新しい」とする（読んでいる最中に、何が変わったかが、分かる）。最初の更新は、すべてが新しいので、印をつけない。
     private func markFresh(old: LiveDigest?, new: LiveDigest?) {
