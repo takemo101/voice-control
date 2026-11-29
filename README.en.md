@@ -22,7 +22,12 @@ Audio never leaves your Mac. Recognized text (tidy, summaries, “Now”) is pro
 - **Current topic** (off by default; Settings > Voice input (meeting) or “…” in the panel): a banner pinned above the conversation shows what is being discussed now and the key points so far (up to 5; an interim result). Click anywhere on it to open or close it (the topic and one point when closed, all points when open); both the banner and the markers can be copied. It is rebuilt every few sentences or every minute from the previous result plus the new sentences and replaces the old one (earlier points are kept; new ones are highlighted briefly); a number that was not said is never shown. Each update sends the meeting text to the model that runs skills (a LAN server if that is what you use). Every update also leaves a small “Now” marker in the conversation list (the topic and the points that are new), right after the last sentence that update used, so you can see which part of the conversation it reflects (you can delete a marker). The final result and the changes over time are added to the meeting Markdown; the full summary is the Summary tab.
 - **Tidy** (per side, off by default), **export** (Markdown, plain text, SRT/VTT subtitles), **auto-save** to a folder you choose (off by default), and **summaries** in their own tab: whole meeting, a topic or comment, or selected lines. A summary that contains a number not in the conversation is not shown.
 - **Privacy**: audio is never saved. Text is saved only if you turn history on or choose a folder (files are readable only by you). Tidy and summaries use the model that runs skills (on-device Apple model by default; never the cloud; a LAN server only at a place you approved).
+- **Stopping** returns right away; leftover tidy-ups (they pile up when the model is slow) finish in the background, then the summary and the save run.
 - **Limits**: Apple's recognizer finalizes a sentence only after a pause, so bubbles hold several sentences and appear a few seconds late; summaries can mix up who owns a task. Real-microphone and long-meeting checks are still pending a human.
+
+## Menu bar
+
+The menu shows only what you use often: status, Open chat, Open Voice input (meeting) (it becomes “Stop transcribing the meeting” while running), Voice input (microphone) ▸ (paste the last input, recent inputs, key to send after typing), Settings… and Quit. Diagnostics, the data folder, the `vc` command and update checks are in the Settings window.
 
 ## Chat
 

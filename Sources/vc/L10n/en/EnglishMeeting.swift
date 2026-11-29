@@ -141,5 +141,6 @@ extension EnglishTables {
         "新": "New",
         "新しい要点": "New point",
         "この間": "Lately",
+        "整理を終えています…": "Finishing the tidy-up…",
     ]
 }

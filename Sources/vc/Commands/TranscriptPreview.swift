@@ -67,7 +67,9 @@ struct TranscriptPreviewCommand: Command {
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
             MainActor.assumeIsolated {
                 _ = Task { @MainActor in
+                    let stopStarted = Date()
                     await TranscriptWindow.shared.session.stop()
+                    print(String(format: "  停止にかかった時間：%.1f 秒", Date().timeIntervalSince(stopStarted)))
                     // 止めたあとの後始末（要約・保存）が、終わるまで待つ（確認用）
                     try? await Task.sleep(for: .milliseconds(500))
                     for _ in 0..<600 {

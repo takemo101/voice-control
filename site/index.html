@@ -49,7 +49,7 @@
   <div class="orbs" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="pill"><i aria-hidden="true"></i><b>試作版</b><span>v0.7.0</span><span>macOS 26 以降 / Apple シリコン</span></p>
+      <p class="pill"><i aria-hidden="true"></i><b>試作版</b><span>v0.7.1</span><span>macOS 26 以降 / Apple シリコン</span></p>
       <h1><span class="line"><span class="nb">押しながら</span><span class="nb">話すと、</span></span><span class="line"><em class="hl">Mac が動く。</em></span></h1>
       <p class="lead"><strong>voice-control</strong>（コマンド名は <code>vc</code>）は、声や文章で頼むと Mac を操作してくれる、メニューバーのアプリです。質問には会話で答え、会議や動画の音は、文字にして、まとめます。音声認識も AI も初期設定では Mac の中だけで動くので、<strong>話した内容は外に出ません。</strong></p>
       <p class="lead sub">実行してよいコマンドは、AI ではなく<strong>許可リスト</strong>で決めます。</p>
@@ -182,7 +182,7 @@
       </figure>
       <div>
         <ul class="rules">
-          <li class="rule spotlight reveal"><svg aria-hidden="true"><use href="#i-hand"/></svg><div><h3>ショートカットで、開始・停止</h3><p>設定 &gt; キー に決めたキーを、押すたびに切り替わります。<strong>画面収録の許可</strong>が要ります（音だけを取り込み、画面は使いません）。動いている間、メニューバーのアイコンが<strong>赤い丸</strong>になります。</p></div></li>
+          <li class="rule spotlight reveal"><svg aria-hidden="true"><use href="#i-hand"/></svg><div><h3>ショートカットで、開始・停止</h3><p>設定 &gt; キー に決めたキーを、押すたびに切り替わります。<strong>画面収録の許可</strong>が要ります（音だけを取り込み、画面は使いません）。動いている間、メニューバーのアイコンが<strong>赤い丸</strong>になります。止めるときは、すぐ止まります（整理の残りは、止めたあとに、裏で終わらせます）。</p></div></li>
           <li class="rule spotlight reveal" style="--d:60ms"><svg aria-hidden="true"><use href="#i-eye"/></svg><div><h3>相手と自分を、分けて並べる</h3><p>Mac から出ている音が「相手」。マイクをオンにすると「自分」も並びます（初期設定はオフ・ヘッドホン推奨）。コピー・書き出し・履歴でも、区別します。探す・1 文のコピー・1 行の削除もできます。</p></div></li>
           <li class="rule spotlight reveal" style="--d:120ms"><svg aria-hidden="true"><use href="#i-term"/></svg><div><h3>整理・書き出し・自動保存</h3><p>言い直しやつなぎ言葉を、言語モデルで整えます（相手と自分で別のスイッチ。初期設定はオフ）。<strong>Markdown・テキスト・字幕（SRT・VTT）</strong>で書き出せ、保存先を選ぶと、止めたときに自動で書きます。</p></div></li>
           <li class="rule spotlight reveal" style="--d:150ms"><svg aria-hidden="true"><use href="#i-eye"/></svg><div><h3>いまの話：上に固定の、途中結果</h3><p>会話の上に、<strong>いまの話題と、ここまでの要点</strong>が固定で出ます（任意・初期設定はオフ）。数件の発話がたまるか 1 分たつたびに、前回の結果と新しい発話から作り直し、<strong>会話のリストの途中にも、その時点の「いまの話」の目印</strong>を入れます（どの会話までを踏まえたかが分かります）。止めたあと、会議の Markdown にも入ります。更新のたびに、会議の文字がモデルへ送られます。</p></div></li>
@@ -326,6 +326,10 @@
       <figure class="reveal"><div class="frame"><img src="assets/img/settings-chat.png" width="1200" height="984" alt="設定の「会話」。エージェント、道具、作業フォルダ、会話の記録" loading="lazy"></div><figcaption><b>会話</b>　エージェント・道具・作業フォルダ</figcaption></figure>
       <figure class="reveal" style="--d:60ms"><div class="frame"><img src="assets/img/settings-models.png" width="1200" height="984" alt="設定の「モデル」。エンジン、音声認識、モデルの取得" loading="lazy"></div><figcaption><b>モデル</b>　実行するモデル・音声認識・取得</figcaption></figure>
       <figure class="reveal" style="--d:120ms"><div class="frame"><img src="assets/img/settings-skills.png" width="1200" height="984" alt="設定の「スキル」。有効と無効の切り替え、インストール" loading="lazy"></div><figcaption><b>スキル</b>　有効・無効・インストール</figcaption></figure>
+    </div>
+    <div class="gallery" style="margin-top: var(--space-8)">
+      <figure class="reveal"><div class="frame"><img src="assets/img/menu-bar.png" width="520" height="435" alt="メニューバーのメニュー。聞いています、会話を開く、音声入力（会議）を開く、音声入力（マイク）、設定、終了" loading="lazy"></div><figcaption><b>メニューバーのメニュー</b>　よく使う 6 項目だけ。診断・データのフォルダ・コマンド vc・更新の確認は、設定ウィンドウにあります。</figcaption></figure>
+      <figure class="reveal" style="--d:60ms"><div class="frame"><img src="assets/img/menu-bar-dictation.png" width="520" height="479" alt="音声入力（マイク）の中身。直前の入力を貼り直す、最近の入力、入力のあとに送るキー" loading="lazy"></div><figcaption><b>音声入力（マイク）▸</b>　直前の入力を貼り直す・最近の入力をコピー・入力のあとに送るキー。</figcaption></figure>
     </div>
     <p class="note-small reveal">画面は、本物の設定ウィンドウを画面の外で描いたものです（中身は見本）。</p>
   </div>
