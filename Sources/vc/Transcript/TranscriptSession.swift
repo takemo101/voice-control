@@ -192,7 +192,8 @@ import VCSpeech
         }
     }
 
-    /// 止める：残りの認識を、確定させ、整理の最後まで、待つ。そのあと、**後始末**（自動の要約・Markdown の保存）は、別に走る（止めたことは、すぐ、返る）。
+    /// 止める：取り込みと認識を止めて、残りの認識を確定させたら、**すぐ戻る**（状態は、止まった）。**整理の残り**（言語モデルが、遅いと、溜まる）は、**止めたあと**、裏で終わらせてから、後始末（自動の要約・Markdown の保存）をする。
+    /// 整理を待ってから、止まったことにすると、溜まった分だけ、停止が、終わらない（実際に、停止のボタンが、効かなくなったように見えた）。
     func stop() async {
         guard isActive, !isStopping else { return }
         isStopping = true
@@ -206,13 +207,18 @@ import VCSpeech
         await transcriber?.finish()
         transcriber = nil
         HUD.shared.endTranscript()
-        await tidyTail?.value
         live.stopTicker()
         endedAt = Date()
         state = .idle
         let settings = self.settings, engine = self.engine
-        if !log.entries.isEmpty, (settings.summaryAuto ?? false) || !(settings.meetingFolder ?? "").trimmingCharacters(in: .whitespaces).isEmpty { wrapUp = .working(tr("会議の記録を、まとめています…")) }   // 後始末が、ある
-        wrapUpTask = Task { [weak self] in await self?.finishMeeting(settings: settings, engine: engine) }
+        let tidying = Self.tidies(.others, settings: settings) || Self.tidies(.me, settings: settings)
+        let saving = (settings.summaryAuto ?? false) || !(settings.meetingFolder ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+        if !log.entries.isEmpty, tidying || saving { wrapUp = .working(tidying ? tr("整理を終えています…") : tr("会議の記録を、まとめています…")) }   // 後始末が、ある
+        let tidyBacklog = tidyTail
+        wrapUpTask = Task { [weak self] in
+            await tidyBacklog?.value   // 整理の残りが、終わってから（要約・保存に、整理後の文字を、使う）
+            await self?.finishMeeting(settings: settings, engine: engine)
+        }
     }
 
     /// 新しい会議にする（画面の記録・要約・保存先の記憶を、消す。履歴・書いたファイルは、残る）。
