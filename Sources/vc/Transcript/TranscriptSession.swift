@@ -122,9 +122,14 @@ import VCSpeech
     }
 
     /// 音の塊を、認識へ渡し、音量を波形へ出す（主スレッドの外で）。音が尽きたら、`onEnd`（止めたときも、OS が止めたときも、呼ばれる）。
-    private func readAudio(_ audio: AsyncStream<AVAudioPCMBuffer>, into transcriber: SegmentTranscriber, onEnd: (@Sendable () -> Void)? = nil) -> Task<Void, Never> {
+    /// `warmup`：始まりの、この秒数の音は、読み捨てる（マイクを入れた直後の、小さな「ぷつ」を、認識が「あ」と聞き取る）。
+    private func readAudio(_ audio: AsyncStream<AVAudioPCMBuffer>, into transcriber: SegmentTranscriber, warmup: TimeInterval = 0, onEnd: (@Sendable () -> Void)? = nil) -> Task<Void, Never> {
         Task.detached {
-            for await buffer in audio { transcriber.feed(buffer); HUD.shared.pushTranscript(level: AudioLevel.level(of: buffer), text: nil) }
+            var skipped: TimeInterval = 0
+            for await buffer in audio {
+                if skipped < warmup { skipped += Double(buffer.frameLength) / max(buffer.format.sampleRate, 1); continue }
+                transcriber.feed(buffer); HUD.shared.pushTranscript(level: AudioLevel.level(of: buffer), text: nil)
+            }
             onEnd?()
         }
     }
@@ -151,7 +156,7 @@ import VCSpeech
             self.mic = mic
             micTranscriber = transcriber
             origins[.me] = Date().timeIntervalSince(log.meetingStart ?? Date())
-            micReader = readAudio(audio, into: transcriber)
+            micReader = readAudio(audio, into: transcriber, warmup: 0.5)
             micState = .running
         } catch {
             guard micGeneration == mine else { return }

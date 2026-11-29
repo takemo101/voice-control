@@ -36,7 +36,8 @@ struct TranscriptLog: Equatable {
     @discardableResult
     /// - `origin`：その話し手の認識の「0 秒」が、会議の始まりから、何秒あとか（止めて、また始めたとき、ずれる）。
     mutating func apply(_ update: SegmentTranscriber.Update, speaker: HistoryEntry.Source, origin: TimeInterval = 0) -> Entry? {
-        let text = Self.normalized(update.text)
+        var text = Self.normalized(update.text)
+        if Self.isMicNoise(text, speaker: speaker) { text = "" }   // 1 文字だけの認識は、雑音（下の注）
         guard update.isFinal else {
             tentative[speaker] = text.isEmpty ? nil : text
             return nil
@@ -71,6 +72,12 @@ struct TranscriptLog: Equatable {
 
     /// 話し手の表示名。
     static func name(_ speaker: HistoryEntry.Source) -> String { speaker == .others ? tr("相手") : tr("自分") }
+
+    /// 自分のマイクの、**1 文字だけ**の認識（「あ」「ん」）は、雑音として捨てる：マイクの音の始まり（入れた直後の、小さな「ぷつ」）や、息の音を、認識が、「あ」と聞き取る（実際に、毎回、最初に「あ」が出た）。
+    /// 句読点・空白を除いて、1 文字以下。相手の音（システム音声）には、かけない（1 文字の返事は、ふつう、ない）。
+    static func isMicNoise(_ text: String, speaker: HistoryEntry.Source) -> Bool {
+        speaker == .me && text.filter { !$0.isWhitespace && !$0.isPunctuation }.count <= 1
+    }
 
     /// 空白を整える（認識が、「午後 4時」のように、数字の前後に空白を入れる）：行頭・行末の空白と、連続する空白だけ。文中の 1 つの空白は、そのまま（英語の単語の間）。
     static func normalized(_ text: String) -> String {

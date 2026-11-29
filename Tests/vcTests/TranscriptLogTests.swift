@@ -104,6 +104,15 @@ import VCSpeech
         #expect(groups == [true, true, false])
     }
 
+    /// 実際にあった不具合：自分のマイクを入れるたび、最初に「あ」が出た（マイクの音の始まりの雑音を、認識が聞き取る）。
+    @Test func aOneCharacterRecognitionFromMyMicIsNoiseButNotFromTheOtherSideOrAWord() {
+        var log = TranscriptLog()
+        #expect(log.apply(update("あ", final: true), speaker: .me) == nil && log.apply(update("あ。", final: true), speaker: .me) == nil)
+        log.apply(update("ん", final: false), speaker: .me)
+        #expect(log.entries.isEmpty && log.tentative[.me] == nil)                          // 確定前も、出さない
+        #expect(log.apply(update("はい", final: true), speaker: .me)?.text == "はい")        // 2 文字以上は、ふつうの文
+        #expect(log.apply(update("あ", final: true), speaker: .others)?.text == "あ")       // 相手の音には、かけない
+    }
 }
 
 /// 相手（会議の音）の整理は `tidySystem`・自分の声の整理は `tidy`：別々のスイッチ（F79・F80）。
