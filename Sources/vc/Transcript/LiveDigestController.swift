@@ -81,6 +81,9 @@ import VCSkill
         freshPoints = []
     }
 
+    /// 会話のリストの途中の目印を、1 つ消す（発話・途中結果は、そのまま）。
+    func removeMark(id: UUID) { state.marks.removeAll { $0.id == id } }
+
     /// 見た目の確認用：作り物の状態を、差し込む。
     func seed(_ state: LiveDigestState, status: Status = .idle) { self.state = state; self.status = status }
 

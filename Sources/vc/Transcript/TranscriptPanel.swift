@@ -45,6 +45,7 @@ struct TranscriptPanelActions {
     let summarize: (MeetingSummary.Scope, Set<UUID>?) -> Void
     let delete: (UUID) -> Void
     let toggleLive: () -> Void
+    let deleteMark: (UUID) -> Void
     let reveal: (URL) -> Void
     let close: () -> Void
 }
@@ -156,7 +157,7 @@ struct TranscriptPanelView: View {
     // MARK: 吹き出し
 
     private var conversation: some View {
-        let rows = session.log.rows(matching: panel.query)
+        let rows = session.log.rows(matching: panel.query, marks: live.state.marks)
         return ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
@@ -171,6 +172,8 @@ struct TranscriptPanelView: View {
                         case let .message(entry, startsGroup):
                             Bubble(entry: entry, startsGroup: startsGroup, panel: panel, copy: { actions.copyOne(entry.text) }, delete: { actions.delete(entry.id) })
                                 .padding(.top, startsGroup ? 8 : 0)
+                        case let .mark(mark):
+                            LiveMarkRow(mark: mark, delete: { actions.deleteMark(mark.id) })
                         }
                     }
                     if panel.query.isEmpty { liveBubble }

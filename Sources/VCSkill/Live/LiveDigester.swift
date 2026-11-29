@@ -38,7 +38,9 @@ public struct LiveDigester: Sendable {
         let source = ([state.digest?.text ?? ""] + lines.map(\.formatted)).joined(separator: "\n")
         if let why = LiveDigestGuard.check(text: text, source: source) { return .failure(why) }
         var next = state
+        let added = extracted.points.filter { !(state.digest?.points.contains($0) ?? false) }
         next.digest = LiveDigest(topic: extracted.topic, points: extracted.points, updatedAt: now)
+        next.marks.append(LiveMark(at: batch.last?.date ?? now, updatedAt: now, topic: extracted.topic, newPoints: added))   // 更新のたびに、会話のリストへ入れる目印
         next.consumed.formUnion(batch.map(\.id))
         return .success(next)
     }

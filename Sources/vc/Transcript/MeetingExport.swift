@@ -61,6 +61,8 @@ struct MeetingDocument {
     var timeZone = TimeZone.current
     /// 会議の途中結果（F83。オンにしていたときだけ）：最後の、いまの話題と、ここまでの要点。
     var liveDigest: LiveDigest?
+    /// 更新ごとの「いまの話」（F83）：時刻・題・増えた要点。
+    var liveMarks: [LiveMark] = []
 
     private func format(_ pattern: String, _ date: Date) -> String {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = timeZone; f.dateFormat = pattern
@@ -95,6 +97,14 @@ struct MeetingDocument {
         if let digest = liveDigest {
             out += ["## \(tr("ここまでの要約（会議中の途中結果）"))", "", "**\(digest.topic)**", ""]
             out += digest.points.map { "- \($0)" }
+            out.append("")
+        }
+        if !liveMarks.isEmpty {
+            out += ["## \(tr("いまの話の移り変わり"))", ""]
+            for mark in liveMarks {
+                out.append("- **\(format("HH:mm", mark.updatedAt))** \(mark.topic)")
+                for point in mark.newPoints { out.append("  - \(point)") }
+            }
             out.append("")
         }
         out += ["## \(tr("文字起こし"))", ""]

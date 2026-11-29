@@ -71,3 +71,30 @@ struct LiveBanner: View {
         }
     }
 }
+
+/// 会話のリストの途中に入る、**更新ごとの「いまの話」**の目印（F83）。細い線と、控えめな文字（吹き出しとは、見分ける）：時刻・題・増えた要点。触れると、消せる。
+struct LiveMarkRow: View {
+    let mark: LiveMark
+    let delete: () -> Void
+    @StateObject private var hover = HoverState()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
+                Image(systemName: "diamond.fill").font(.system(size: 6)).foregroundStyle(TranscriptPalette.teal.opacity(0.8))
+                Text(tr("いまの話")).vcFont(10, weight: .semibold).foregroundStyle(TranscriptPalette.teal.opacity(0.9))
+                Text(mark.updatedAt.formatted(.dateTime.hour().minute())).vcFont(10).monospacedDigit().foregroundStyle(.white.opacity(0.35))
+                Rectangle().fill(TranscriptPalette.teal.opacity(0.25)).frame(height: 0.7)
+                Button(action: delete) { Image(systemName: "trash").vcFont(10) }.buttonStyle(.plain).foregroundStyle(.white.opacity(0.5)).opacity(hover.on ? 1 : 0)
+                    .help(tr("この目印を消す（発話は、残ります）")).accessibilityLabel(tr("この目印を消す"))
+            }
+            Text(mark.topic).vcFont(12, weight: .semibold).foregroundStyle(.white.opacity(0.85)).padding(.leading, 14)
+            ForEach(Array(mark.newPoints.enumerated()), id: \.offset) { _, point in
+                Text("• " + point).vcFont(11).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true).padding(.leading, 14)
+            }
+        }
+        .padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
+        .onHover { hover.on = $0 }
+        .accessibilityElement(children: .combine)
+    }
+}

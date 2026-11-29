@@ -26,13 +26,32 @@ public struct LiveDigest: Sendable, Equatable {
     var text: String { ([topic] + points).joined(separator: "\n") }
 }
 
-/// いまの話の状態（値。**純粋**）：途中結果と、もう渡した発話。
+/// 更新が起きた時点の、「いまの話」の記録（会話のリストの途中に、入れる目印）。**更新のたびに、1 つ**。
+public struct LiveMark: Sendable, Equatable, Identifiable {
+    public let id: UUID
+    /// 更新に使った、最後の発話の時刻（会話のリストの、目印を入れる位置）。
+    public let at: Date
+    /// 更新した時刻。
+    public let updatedAt: Date
+    /// そのときの、いまの話題。
+    public let topic: String
+    /// 前回に、なかった要点（この更新で、増えたもの）。
+    public let newPoints: [String]
+
+    public init(id: UUID = UUID(), at: Date, updatedAt: Date, topic: String, newPoints: [String]) {
+        self.id = id; self.at = at; self.updatedAt = updatedAt; self.topic = topic; self.newPoints = newPoints
+    }
+}
+
+/// いまの話の状態（値。**純粋**）：途中結果・更新ごとの目印・もう渡した発話。
 public struct LiveDigestState: Sendable, Equatable {
     public var digest: LiveDigest?
+    /// 更新ごとの目印（時系列）。
+    public var marks: [LiveMark] = []
     /// すでに要約に入れた発話（発話の削除・遅れて届いた発話があっても、同じ発話を 2 度渡さない）。
     public var consumed: Set<UUID> = []
 
-    public init(digest: LiveDigest? = nil, consumed: Set<UUID> = []) { self.digest = digest; self.consumed = consumed }
+    public init(digest: LiveDigest? = nil, marks: [LiveMark] = [], consumed: Set<UUID> = []) { self.digest = digest; self.marks = marks; self.consumed = consumed }
 
     /// まだ要約に入れていない発話（渡された順のまま）。
     public func pending(_ lines: [LiveLine]) -> [LiveLine] { lines.filter { !consumed.contains($0.id) } }

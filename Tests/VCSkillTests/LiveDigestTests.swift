@@ -84,6 +84,20 @@ import Testing
         #expect(two.digest?.topic == "予算" && two.digest?.points.count == 2 && two.digest?.updatedAt == base.addingTimeInterval(60))
     }
 
+    /// 更新のたびに、1 つ、目印ができる：位置は、更新に使った最後の発話の時刻・中身は、題と、前回になかった要点。
+    @Test func everyUpdateLeavesOneMarkAtTheLastLineItUsedWithOnlyTheNewPoints() async throws {
+        let script = Script(["<topic>リリース日程</topic><points>- テストは水曜まで</points>", "<topic>予算</topic><points>- テストは水曜まで\n- 広告費を減らす案</points>"])
+        let first = lines(["来週のリリースを確認します。", "テストは水曜までです。"])
+        let second = lines(["次に、予算の話です。", "広告費を減らせませんか。", "（まだ、渡さない）"], from: 2)
+        let digester = digester(script)
+        let one = try await digester.advance(LiveDigestState(), pending: first, now: base).get()
+        let two = try await digester.advance(one, pending: Array(second.prefix(2)), now: base.addingTimeInterval(60)).get()
+        #expect(one.marks.count == 1 && one.marks[0].at == first[1].date && one.marks[0].topic == "リリース日程" && one.marks[0].newPoints == ["テストは水曜まで"])
+        #expect(two.marks.count == 2 && two.marks[1].at == second[1].date && two.marks[1].topic == "予算")
+        #expect(two.marks[1].newPoints == ["広告費を減らす案"])                                  // 前回にあった要点は、入らない
+        #expect(two.marks[1].updatedAt == base.addingTimeInterval(60))
+    }
+
     @Test func aNumberThatWasNeverSaidIsRefusedAndAFailureLeavesTheStateAsItWas() async throws {
         let batch = lines(["来週のリリースを確認します。"])
         let before = LiveDigestState(digest: LiveDigest(topic: "前の話", points: ["前の要点"], updatedAt: base), consumed: [])
@@ -94,7 +108,7 @@ import Testing
         guard case .failure(.failed) = failed else { Issue.record("接続できないときは、失敗になる"); return }
         let unreadable = Script(["<transcript>写した</transcript>"])
         #expect(await digester(unreadable).advance(before, pending: batch, now: base) == .failure(.unreadable))
-        #expect(before.digest?.topic == "前の話" && before.pending(batch).count == 1)   // 状態は、渡した側の値のまま（失敗した発話は、次に、また渡る）
+        #expect(before.digest?.topic == "前の話" && before.marks.isEmpty && before.pending(batch).count == 1)   // 状態は、渡した側の値のまま（失敗した発話は、次に、また渡る）
     }
 
     @Test func aNumberFromThePreviousDigestIsAllowedBecauseItWasSaidEarlier() async throws {

@@ -1,5 +1,6 @@
 import Foundation
 import VCCore
+import VCSkill
 import VCSpeech
 
 /// 文字起こしの記録（メモリ）：確定した文の並びと、話し手ごとの確定前の文字（SPEC F80。相手＝システム音声・自分＝マイク）。**純粋**（画面・音声・モデルを、持たない）：更新の適用・整理後の置き換え・Markdown の書き出し。
@@ -90,29 +91,43 @@ struct TranscriptLog: Equatable {
         case separator(Date)
         /// 1 つの吹き出し。`startsGroup`：続けて話した文（同じ話し手）の、先頭（名前と時刻を出す）。
         case message(Entry, startsGroup: Bool)
+        /// 更新が起きた時点の「いまの話」（F83）。その更新に使った、最後の発話の、すぐあとに入る。
+        case mark(LiveMark)
 
         var id: String {
             switch self {
             case let .separator(date): return "sep-\(date.timeIntervalSince1970)"
             case let .message(entry, _): return entry.id.uuidString
+            case let .mark(mark): return "mark-\(mark.id.uuidString)"
             }
         }
     }
 
-    /// 吹き出しの並び。`query` が空でなければ、その文字を含む文だけ（大文字小文字は、区別しない。元の文字も、探す）。
+    /// 吹き出しの並び。`query` が空でなければ、その文字を含む文だけ（大文字小文字は、区別しない。元の文字も、探す）。探しているときは、目印は、出さない。
     /// - `groupGap`：これ以内に続いた文は、同じ話の続き（名前・時刻を、繰り返さない）。
     /// - `separatorGap`：これより空いたら、時刻の区切りを入れる。最初の文の前にも、入れる。
-    func rows(matching query: String = "", groupGap: TimeInterval = 20, separatorGap: TimeInterval = 300) -> [Row] {
+    /// - `marks`：更新ごとの「いまの話」（F83）。各目印は、その時刻（`at`）以前で、いちばん新しい発話の、すぐあとに入る（その位置が、見つからなければ、先頭）。
+    func rows(matching query: String = "", marks: [LiveMark] = [], groupGap: TimeInterval = 20, separatorGap: TimeInterval = 300) -> [Row] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let shown = needle.isEmpty ? entries : entries.filter { $0.text.localizedCaseInsensitiveContains(needle) || ($0.raw?.localizedCaseInsensitiveContains(needle) ?? false) }
+        let searching = !needle.isEmpty
+        let shown = searching ? entries.filter { $0.text.localizedCaseInsensitiveContains(needle) || ($0.raw?.localizedCaseInsensitiveContains(needle) ?? false) } : entries
+        let pending = searching ? [] : marks.sorted { $0.at < $1.at }
+        var next = 0
         var rows: [Row] = []
         var previous: Entry?
-        for entry in shown {
+        // 先頭より前の時刻の目印（発話を消された・まだ文がない）：最初に、入れる
+        while next < pending.count, shown.isEmpty || pending[next].at < shown[0].date { rows.append(.mark(pending[next])); next += 1 }
+        for (index, entry) in shown.enumerated() {
             let gap = previous.map { entry.date.timeIntervalSince($0.date) }
             if gap == nil || gap! > separatorGap { rows.append(.separator(entry.date)) }
             // 話し手が替わったら、続きではない（名前と時刻を、出し直す）
             rows.append(.message(entry, startsGroup: gap == nil || gap! > groupGap || previous?.speaker != entry.speaker))
             previous = entry
+            // 次の発話より前の時刻の目印を、この発話のあとに入れる（最後の発話なら、残りすべて）
+            let limit = shown.indices.contains(index + 1) ? shown[index + 1].date : nil
+            var placed = false
+            while next < pending.count, limit == nil || pending[next].at < limit! { rows.append(.mark(pending[next])); next += 1; placed = true }
+            if placed { previous = nil }   // 目印のあとは、名前と時刻を、出し直す
         }
         return rows
     }
