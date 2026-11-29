@@ -60,9 +60,9 @@ import VCSkill
     @Test func theUpdatesOfTheCurrentTopicGoIntoTheMarkdownInOrderWithTheirNewPoints() {
         let start = Date(timeIntervalSince1970: 1_800_000_000)
         let utc = TimeZone(identifier: "UTC")!
-        let marks = [LiveMark(at: start, updatedAt: start, topic: "リリース", newPoints: ["3 日の予定"]), LiveMark(at: start, updatedAt: start.addingTimeInterval(120), topic: "予算", newPoints: [])]
+        let marks = [LiveMark(at: start, updatedAt: start, topic: "リリース", newPoints: ["3 日の予定"]), LiveMark(at: start, updatedAt: start.addingTimeInterval(120), topic: "予算", recent: "広告費の話になった", newPoints: [])]
         let md = MeetingDocument(start: start, end: start, entries: [], summaries: [], timeZone: utc, liveMarks: marks).markdown()
-        #expect(md.contains("## いまの話の移り変わり\n\n- **08:00** リリース\n  - 3 日の予定\n- **08:02** 予算\n"))
+        #expect(md.contains("## いまの話の移り変わり\n\n- **08:00** リリース\n  - 3 日の予定\n- **08:02** 予算\n  - この間：広告費の話になった\n"))
         #expect(!MeetingDocument(start: start, end: start, entries: [], summaries: [], timeZone: utc).markdown().contains("移り変わり"))
     }
 

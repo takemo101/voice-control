@@ -103,6 +103,7 @@ struct MeetingDocument {
             out += ["## \(tr("いまの話の移り変わり"))", ""]
             for mark in liveMarks {
                 out.append("- **\(format("HH:mm", mark.updatedAt))** \(mark.topic)")
+                if let recent = mark.recent { out.append("  - \(tr("この間"))：\(recent)") }
                 for point in mark.newPoints { out.append("  - \(point)") }
             }
             out.append("")

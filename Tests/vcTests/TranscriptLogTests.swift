@@ -144,6 +144,7 @@ import VCSpeech
         let digest = LiveDigest(topic: "予算の見直し", points: ["広告費を減らす案", "決定は来週"], updatedAt: Date())
         #expect(digest.copyText == "いまの話：予算の見直し\n- 広告費を減らす案\n- 決定は来週")
         #expect(mark("予算", at: 0).copyText == "予算\n- 要点")
+        #expect(LiveMark(at: Date(), updatedAt: Date(), topic: "予算", recent: "広告費の話になった", newPoints: []).copyText == "予算\n広告費の話になった")
     }
 }
 

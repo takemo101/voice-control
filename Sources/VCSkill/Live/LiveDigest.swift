@@ -35,11 +35,13 @@ public struct LiveMark: Sendable, Equatable, Identifiable {
     public let updatedAt: Date
     /// そのときの、いまの話題。
     public let topic: String
+    /// この更新で取り込んだ、**新しい発話が、いま言ったこと**（1 文）。要点が上限に達して、増えなくなっても、目印に、何かが出る。モデルが書かなければ nil。
+    public let recent: String?
     /// 前回に、なかった要点（この更新で、増えたもの）。
     public let newPoints: [String]
 
-    public init(id: UUID = UUID(), at: Date, updatedAt: Date, topic: String, newPoints: [String]) {
-        self.id = id; self.at = at; self.updatedAt = updatedAt; self.topic = topic; self.newPoints = newPoints
+    public init(id: UUID = UUID(), at: Date, updatedAt: Date, topic: String, recent: String? = nil, newPoints: [String]) {
+        self.id = id; self.at = at; self.updatedAt = updatedAt; self.topic = topic; self.recent = recent; self.newPoints = newPoints
     }
 }
 

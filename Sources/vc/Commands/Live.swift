@@ -4,7 +4,7 @@ import VCSkill
 
 /// 会議の文字起こしの行を、**10 秒おきの発話**として、いまの話（F83）に、`batch` 件ずつ渡す（確認・測定用の、開発コマンドが、共有する）。
 /// 返す：渡すたびの、途中結果の並び・失敗した理由。失敗しても、次の更新で、また渡す（同じ発話を、最大 4 回まで）。
-private func replayLive(_ lines: [SummaryLine], batch: Int, digester: LiveDigester) async -> (digests: [LiveDigest], failures: [SummaryFailure]) {
+private func replayLive(_ lines: [SummaryLine], batch: Int, digester: LiveDigester) async -> (digests: [LiveDigest], marks: [LiveMark], failures: [SummaryFailure]) {
     let base = Date(timeIntervalSince1970: 1_800_000_000)
     let all = lines.enumerated().map { LiveLine(id: UUID(), date: base.addingTimeInterval(Double($0.offset) * 10), speaker: $0.element.speaker, text: $0.element.text) }
     var state = LiveDigestState()
@@ -21,7 +21,7 @@ private func replayLive(_ lines: [SummaryLine], batch: Int, digester: LiveDigest
         }
         if let digest = state.digest { digests.append(digest) }
     }
-    return (digests, failures)
+    return (digests, state.marks, failures)
 }
 
 /// `vc live <文字起こし.txt> [--batch N]`：いまの話を、試す（開発・確認用）。
@@ -45,6 +45,7 @@ struct LiveCommand: Command {
         for (index, digest) in result.digests.enumerated() {
             print("  \(min((index + 1) * batch, meeting.lines.count)) 件目：" + Style.green(digest.topic))
             for point in digest.points { print("      ・" + point) }
+            if result.marks.indices.contains(index), let recent = result.marks[index].recent { print("      この間：" + recent) }
         }
         for why in result.failures { print("  " + Style.yellow("失敗：\(why)")) }
         kv("時間", String(format: "%.1f 秒", Date().timeIntervalSince(started)), width: 6)

@@ -41,6 +41,14 @@ import Testing
         #expect(LiveDigestGuard.extract("   ") == nil)
     }
 
+    /// 「この間」の 1 文：囲みの閉じ方が崩れても取り出せる。入力を写した答え・空は、使わない。
+    @Test func theRecentSentenceIsTakenEvenWhenTheClosingTagIsBrokenButNotWhenItEchoesTheInput() {
+        #expect(LiveDigestGuard.extractRecent("<recent>広告費の見積もりを頼んだ</recent>") == "広告費の見積もりを頼んだ")
+        #expect(LiveDigestGuard.extractRecent("<recent>広告費の話になった/recent>") == "広告費の話になった")   // 実際に、閉じ方を崩した
+        #expect(LiveDigestGuard.extractRecent("決定は来週にした") == "決定は来週にした")                      // 囲みなし
+        #expect(LiveDigestGuard.extractRecent("<transcript>\n相手: こんにちは\n</transcript>") == nil && LiveDigestGuard.extractRecent("  ") == nil)
+    }
+
     // MARK: 流れ（台本の偽物）
 
     private final class Script: @unchecked Sendable {
@@ -94,8 +102,24 @@ import Testing
         let two = try await digester.advance(one, pending: Array(second.prefix(2)), now: base.addingTimeInterval(60)).get()
         #expect(one.marks.count == 1 && one.marks[0].at == first[1].date && one.marks[0].topic == "リリース日程" && one.marks[0].newPoints == ["テストは水曜まで"])
         #expect(two.marks.count == 2 && two.marks[1].at == second[1].date && two.marks[1].topic == "予算")
-        #expect(two.marks[1].newPoints == ["広告費を減らす案"])                                  // 前回にあった要点は、入らない
+        #expect(two.marks[1].newPoints == ["広告費を減らす案"] && two.marks[1].recent == nil)   // 前回にあった要点は、入らない・要点が増えたときは、「この間」を、作らない
+        #expect(script.calls.count == 2)
         #expect(two.marks[1].updatedAt == base.addingTimeInterval(60))
+    }
+
+    /// 実際にあった不具合：要点が 5 つに達すると、増える要点がなく、目印が、題だけになった。要点が増えなかったときだけ、新しい発話が、いま言ったことを、別の呼び出しで、1 文にする。
+    @Test func whenNoPointIsNewTheMarkGetsASeparateSentenceAboutTheNewLinesAndItsFailureDoesNotFailTheUpdate() async throws {
+        let same = "<topic>予算</topic><points>- 10% 減の案</points>"
+        let before = LiveDigestState(digest: LiveDigest(topic: "予算", points: ["10% 減の案"], updatedAt: base), consumed: [])
+        let script = Script([same, "<recent>決定は来週にした</recent>"])
+        let state = try await digester(script).advance(before, pending: lines(["決定は来週にしましょう。"]), now: base).get()
+        #expect(script.calls.count == 2 && script.calls[1].user.contains("決定は来週にしましょう。") && !script.calls[1].user.contains("10% 減の案"))   // 新しい発話だけを渡す
+        #expect(state.marks[0].newPoints.isEmpty && state.marks[0].recent == "決定は来週にした")
+        let broken = Script([same, "THROW"])
+        let still = try await digester(broken).advance(before, pending: lines(["決定は来週にしましょう。"]), now: base).get()
+        #expect(still.marks[0].recent == nil && still.digest?.topic == "予算")                                  // 「この間」が作れなくても、更新は、成功
+        let invented = Script([same, "<recent>予算は 900 万円になった</recent>"])
+        #expect(try await digester(invented).advance(before, pending: lines(["決定は来週にしましょう。"]), now: base).get().marks[0].recent == nil)   // 話にない数字
     }
 
     @Test func aNumberThatWasNeverSaidIsRefusedAndAFailureLeavesTheStateAsItWas() async throws {

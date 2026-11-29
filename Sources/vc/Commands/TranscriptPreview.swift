@@ -39,8 +39,8 @@ struct TranscriptPreviewCommand: Command {
             if arguments.flag("--live") || liveOpen {
                 // いまの話（F83）：途中結果（いまの話題と、ここまでの要点）
                 let digest = LiveDigest(topic: "明日の会議の連絡", points: ["リリースは 3 日の予定、テストは水曜まで", "資料は、事前に送る", "会議は午後 4 時から", "質問は、チャットに書く", "来週の予定も、あとで共有"], updatedAt: Date())
-                let marks = [LiveMark(at: base.addingTimeInterval(26), updatedAt: base.addingTimeInterval(30), topic: "リリースの確認", newPoints: ["リリースは 3 日の予定", "テストは水曜まで"]),
-                             LiveMark(at: base.addingTimeInterval(431), updatedAt: base.addingTimeInterval(440), topic: "明日の会議の連絡", newPoints: ["会議は午後 4 時から", "資料は、事前に送る"])]
+                let marks = [LiveMark(at: base.addingTimeInterval(26), updatedAt: base.addingTimeInterval(30), topic: "リリースの確認", recent: "来週のリリースと、テストの期限を確認した", newPoints: ["リリースは 3 日の予定", "テストは水曜まで"]),
+                             LiveMark(at: base.addingTimeInterval(431), updatedAt: base.addingTimeInterval(440), topic: "明日の会議の連絡", recent: "明日の会議の時間と、資料の送り方を伝えた", newPoints: ["会議は午後 4 時から", "資料は、事前に送る"])]
                 TranscriptWindow.shared.session.live.seed(LiveDigestState(digest: digest, marks: marks), fresh: ["質問は、チャットに書く"])
                 TranscriptWindow.shared.showLiveForPreview(open: liveOpen)
             }

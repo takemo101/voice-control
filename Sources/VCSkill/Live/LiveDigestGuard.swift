@@ -5,6 +5,7 @@ public enum LiveDigestGuard {
     public static let maxTopicLength = 30
     public static let maxPoints = 5
     public static let maxPointLength = 60
+    public static let maxRecentLength = 70
 
     /// 出力から、題と要点を取り出す。題が取り出せなければ nil。
     /// **囲みの名前も・閉じ方も、当てにしない**（小さなモデルは、`<topic>` を `<release>` や `<採用>` に替えたり、閉じる囲み・`<points>` を、書き忘れる）：`<points>` の手前の、最初の空でない行（囲みを外したもの）が、題。要点は、`<points>` の中の行・`<points>` がなければ、題より後の行。
@@ -23,6 +24,15 @@ public enum LiveDigestGuard {
         if let close = pointsBody.range(of: "</points>") { pointsBody = String(pointsBody[..<close.lowerBound]) }
         let points = pointsBody.split(separator: "\n").compactMap { clean(String($0), limit: maxPointLength) }.prefix(maxPoints)
         return (topicLine, Array(points))
+    }
+
+    /// 「この間」の 1 文を取り出す（`<recent>…</recent>`。閉じ方の揺れ〔`/recent>`〕・囲みなしも受ける）。入力を写した答え・空は、nil。
+    static func extractRecent(_ response: String) -> String? {
+        if response.contains("<transcript") { return nil }
+        var text = response
+        if let open = text.range(of: "<recent>") { text = String(text[open.upperBound...]) }
+        if let close = text.range(of: #"<?/+recent>?"#, options: .regularExpression) { text = String(text[..<close.lowerBound]) }
+        return clean(text.split(separator: "\n").first.map(String.init) ?? "", limit: maxRecentLength)
     }
 
     /// 1 行に整える：箇条書きの印・見出しの印・強調・残った囲みを外し、長ければ切る（切ったら「…」）。空なら nil。

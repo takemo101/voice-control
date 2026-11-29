@@ -140,5 +140,6 @@ extension EnglishTables {
         "押すと、閉じます": "Click to collapse",
         "新": "New",
         "新しい要点": "New point",
+        "この間": "Lately",
     ]
 }

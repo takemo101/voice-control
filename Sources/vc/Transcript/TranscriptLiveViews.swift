@@ -7,7 +7,7 @@ extension LiveDigest {
     var copyText: String { ([tr("いまの話") + "：" + topic] + points.map { "- " + $0 }).joined(separator: "\n") }
 }
 extension LiveMark {
-    var copyText: String { ([topic] + newPoints.map { "- " + $0 }).joined(separator: "\n") }
+    var copyText: String { ([topic] + (recent.map { [$0] } ?? []) + newPoints.map { "- " + $0 }).joined(separator: "\n") }
 }
 
 /// コピーしたあと、少しの間、チェックにする（画面の状態は、`ObservableObject` に持つ）。
@@ -187,6 +187,9 @@ struct LiveMarkRow: View {
                         .help(tr("この目印を消す（発話は、残ります）")).accessibilityLabel(tr("この目印を消す"))
                 }
                 Text(mark.topic).vcFont(13, weight: .semibold).foregroundStyle(.white.opacity(0.92))
+                if let recent = mark.recent {   // この間に、言ったこと（要点が、増えなくても、いつも出る）
+                    Text(recent).vcFont(12).foregroundStyle(.white.opacity(0.78)).fixedSize(horizontal: false, vertical: true)
+                }
                 ForEach(Array(mark.newPoints.enumerated()), id: \.offset) { _, point in
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text("+").font(.system(size: 11, weight: .bold)).foregroundStyle(TranscriptPalette.teal)

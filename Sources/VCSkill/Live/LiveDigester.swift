@@ -40,9 +40,19 @@ public struct LiveDigester: Sendable {
         var next = state
         let added = extracted.points.filter { !(state.digest?.points.contains($0) ?? false) }
         next.digest = LiveDigest(topic: extracted.topic, points: extracted.points, updatedAt: now)
-        next.marks.append(LiveMark(at: batch.last?.date ?? now, updatedAt: now, topic: extracted.topic, newPoints: added))   // 更新のたびに、会話のリストへ入れる目印
+        // 要点が増えなかった（上限に達している・言い換えだけ）ときは、目印に、何も出ない：新しい発話が、いま言ったことを、別に、1 文にする（失敗しても、更新は、成功のまま）
+        let recent = added.isEmpty ? await recentSentence(lines) : nil
+        next.marks.append(LiveMark(at: batch.last?.date ?? now, updatedAt: now, topic: extracted.topic, recent: recent, newPoints: added))   // 更新のたびに、会話のリストへ入れる目印
         next.consumed.formUnion(batch.map(\.id))
         return .success(next)
+    }
+
+    /// 新しい発話が、いま言ったことの 1 文（話にない数字が出た・読めない・失敗なら nil）。
+    private func recentSentence(_ lines: [SummaryLine]) async -> String? {
+        guard case let .success(output) = await ask(system: LiveDigestPrompt.recentSystem, user: LiveDigestPrompt.recentUser(lines: lines)),
+              let sentence = LiveDigestGuard.extractRecent(ToolLoopAgent.withoutThinking(output)),
+              LiveDigestGuard.check(text: sentence, source: lines.map(\.formatted).joined(separator: "\n")) == nil else { return nil }
+        return sentence
     }
 
     /// 次の更新で渡す発話（`pending` の先頭から、`budget` 文字まで。1 つが長ければ、その 1 つ）。
