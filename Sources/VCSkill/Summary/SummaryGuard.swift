@@ -13,8 +13,6 @@ public enum SummaryFailure: Error, Equatable, CustomStringConvertible, Sendable 
     case failed(String)
     /// 時間内に、終わらなかった。
     case timedOut
-    /// 長すぎて、まとめきれない。
-    case tooLong
 
     public var description: String {
         switch self {
@@ -23,7 +21,6 @@ public enum SummaryFailure: Error, Equatable, CustomStringConvertible, Sendable 
         case let .newNumber(number): return tr("要約に、話にない数字（\(number)）が出たので、出しません")
         case let .failed(why): return tr("要約できませんでした（\(why)）")
         case .timedOut: return tr("要約が間に合いませんでした")
-        case .tooLong: return tr("会議が長すぎて、要約しきれません")
         }
     }
 }
@@ -40,6 +37,7 @@ public enum SummaryGuard {
     /// 出力から、要約を取り出す（タグの中。なければ、nil）。
     public static func extract(_ response: String) -> Extracted? {
         var body: String
+        var after = ""   // 閉じる囲みの、あとの文字
         if let open = response.range(of: "<summary>") {
             body = String(response[open.upperBound...])
         } else {
@@ -49,15 +47,23 @@ public enum SummaryGuard {
             if body.contains("<transcript") || body.contains("<parts") { return nil }
         }
         if let close = body.range(of: "</summary>") {
+            after = String(body[close.upperBound...])
             body = String(body[..<close.lowerBound])
         } else {
-            // 閉じる囲みが、ない・途中で切れている（モデルの出力の長さの上限で、`</summary` までで終わることがある）：そこまでを、要約として受ける
+            // 閉じる囲みが、ない・途中で切れている（モデルの出力の長さの上限で、`</summary` までで終わることがある）：そこまでを、要約として�
             body = body.replacingOccurrences(of: #"</?s?u?m?m?a?r?y?$"#, with: "", options: .regularExpression)
         }
-        let text = plain(body)
+        var text = plain(body)
+        // 囲みが、空で、答えが、閉じる囲みの**あと**にある（実際に、`<summary>\n</summary>` のあとに、要約を書くモデルがあった）：あとの文字を、要約として受ける
+        if text.isEmpty, !after.contains("<transcript"), !after.contains("<parts") { text = plain(after) }
         if text.isEmpty { return nil }
         if text == SummaryPrompt.none { return .nothing }
-        return .summary(text)
+        return .summary(headings(text))
+    }
+
+    /// 「要点:」「決まったこと：」だけの行を、見出し（`### `）にする（Markdown で答えさせても、見出しの印を、書かないモデルがある）。
+    static func headings(_ text: String) -> String {
+        text.replacingOccurrences(of: #"(?m)^(要点|決まったこと|やること|未決・確認事項|質問・確認事項|数字・日程)\s*[:：]\s*$"#, with: "### $1", options: .regularExpression)   // l10n-skip：照合に使う語（画面に出ない）
     }
 
     /// モデルが、要約の中に、自分で作った囲み（`<bullet>…</bullet>`・`<li>`・`<p>` など）を、書くことがある：箇条書きの囲みは「- 」に、そのほかの囲みは、外す（画面・Markdown に、タグを出さない）。
@@ -84,6 +90,14 @@ public enum SummaryGuard {
             if !result.contains(number) { result.append(number) }
         }
         return result.sorted()
+    }
+
+    /// 要約ではなく、**発話を、そのまま写した**答えか（行の半分以上が、「相手:」「自分:」で始まる）。モデルは、特定の塊で、要約せずに、入力を写すことがある（話にない数字は、出ないので、数字の検査では、見つからない）。
+    static func echoesTranscript(_ text: String) -> Bool {
+        let lines = text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        guard lines.count >= 2 else { return false }
+        let spoken = lines.filter { $0.hasPrefix("相手:") || $0.hasPrefix("自分:") || $0.hasPrefix("相手：") || $0.hasPrefix("自分：") }.count   // l10n-skip：照合に使う語（画面に出ない）
+        return spoken * 2 >= lines.count
     }
 
     /// 検査。通れば nil。`source`：要約の元（発話の文字・途中の要約）。

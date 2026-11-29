@@ -25,7 +25,6 @@ extension EnglishTables {
         "ピックアップ：選んだ %@ 件": "Pick-up: %@ selected",
         "ファイルを作れません": "Can't create the file",
         "フォルダを選ぶと、会議を止めたときに、1 つの Markdown（日時・要約・相手と自分を分けた文字起こし）を書きます。音声は、残しません。選ばないあいだは、何も書きません（パネルの「…」> 保存… で、いつでも書き出せます）。同じ会議は、同じファイルを書き直します。": "Choose a folder and, when you stop a meeting, one Markdown file (date, summary, and a transcript that tells the other party from you) is written. Audio is never saved. While no folder is chosen nothing is written (you can always export with “…” > Save…). The same meeting rewrites the same file.",
-        "会議が長すぎて、要約しきれません": "The meeting is too long to summarize",
         "会議の文字起こしを止める": "Stop meeting transcription",
         "会議の記録を、まとめています…": "Wrapping up the meeting record…",
         "会議の記録を保存しました": "Meeting record saved",
@@ -140,5 +139,6 @@ extension EnglishTables {
         "発話 %@ 件を開く": "Show %@ sentences",
         "話を聞いています。発話がたまると、ここに「いまの話」が出ます。": "Listening. Once a few sentences are in, the current topic appears here.",
         "話題の流れ": "Topic flow",
+        "会議が長いため、区間ごとの要約を、そのまま並べています。": "The meeting is long, so the summaries of each part are listed as they are.",
     ]
 }

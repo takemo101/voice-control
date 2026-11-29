@@ -67,7 +67,7 @@ public enum SummaryPrompt {
             text += """
 
 
-            The input is several partial summaries of consecutive parts of ONE conversation (inside <parts>). Combine them into a single summary: merge duplicates and keep the order, but do NOT drop any decision, date, number or name that appears in any part (the last part often has the final decisions). Add nothing new.
+            The input is several partial summaries of consecutive parts of ONE conversation (inside <parts>). Combine them into a single summary: merge duplicates and keep the order, but do NOT drop any decision, date, number or name that appears in any part (the last part often has the final decisions). Keep the result compact, not much longer than the longest single part: merge related points instead of listing each one separately. Add nothing new.
             """
         }
         return text
