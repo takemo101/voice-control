@@ -2,25 +2,6 @@ import Foundation
 import VCCore
 import VCSkill
 
-/// 会議の文字起こし（`相手: …` `自分: …` の行）を読む（要約の確認・測定用の、開発コマンドが、共有する）。
-func readMeeting(_ path: String) -> (lines: [SummaryLine], header: [String: String]) {
-    let text: String
-    do { text = try String(contentsOfFile: path, encoding: .utf8) } catch { fail("読めません: \(path)（\(error)）") }
-    var header: [String: String] = [:]
-    var lines: [SummaryLine] = []
-    for raw in text.split(separator: "\n", omittingEmptySubsequences: true) {
-        let line = String(raw)
-        if line.hasPrefix("#") {
-            let body = line.dropFirst().trimmingCharacters(in: .whitespaces)
-            if let colon = body.firstIndex(of: ":") { header[String(body[..<colon])] = body[body.index(after: colon)...].trimmingCharacters(in: .whitespaces) }
-            continue
-        }
-        guard let colon = line.firstIndex(where: { $0 == ":" || $0 == "：" }) else { continue }
-        lines.append(SummaryLine(speaker: String(line[..<colon]), text: line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)))
-    }
-    return (lines, header)
-}
-
 /// `vc summary <文字起こし.txt> [--focus <テーマ>] [--instructions <指示>]`：会議の要約を、試す（開発・確認用）。
 struct SummaryCommand: Command {
     static let info = CommandInfo(
@@ -40,7 +21,7 @@ struct SummaryCommand: Command {
         let started = Date()
         let result = await Summarizer(engine: context.engine, instructionsSetting: instructions).summarize(meeting.lines, focus: focus)
         heading("要約")
-        kv("エンジン", context.engine.server == nil ? "Apple のモデル" : "ローカルのサーバー", width: 6)
+        kv("エンジン", engineLabel(context.engine), width: 6)
         kv("発話", "\(meeting.lines.count) 件", width: 6)
         switch result {
         case let .summary(text): print(Style.green(text))
@@ -64,8 +45,7 @@ struct EvalSummaryCommand: Command {
         let rounds = max(1, arguments.option("--rounds").flatMap(Int.init) ?? 1)
         guard let folder = arguments.positionals.first else { usageError("eval-summary", "フォルダを渡してください（例: vc eval-summary corpus/summary）") }
         requireAppleIntelligence(for: context.engine)
-        let files = ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).filter { $0.hasSuffix(".txt") }.sorted()
-        guard !files.isEmpty else { fail("測るファイルが、ありません: \(folder)") }
+        let files = meetingFiles(in: folder)
         let summarizer = Summarizer(engine: context.engine, instructionsSetting: context.currentSettings().summaryInstructions)
         var passed = 0, total = 0, seconds = 0.0
         var failures: [String] = []
@@ -91,7 +71,7 @@ struct EvalSummaryCommand: Command {
             }
         }
         heading("要約（\(total) 件）")
-        kv("エンジン", context.engine.server == nil ? "Apple のモデル" : "ローカルのサーバー", width: 10)
+        kv("エンジン", engineLabel(context.engine), width: 10)
         kv("合格", "\(passed)/\(total)（\(Int((Double(passed) / Double(max(total, 1)) * 100).rounded()))%）", width: 10)
         kv("平均", String(format: "%.1f 秒/件", seconds / Double(max(total, 1))), width: 10)
         for failure in failures { print("  ✗ " + failure) }

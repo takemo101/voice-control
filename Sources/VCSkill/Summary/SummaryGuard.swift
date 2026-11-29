@@ -51,7 +51,7 @@ public enum SummaryGuard {
             body = String(body[..<close.lowerBound])
         } else {
             // 閉じる囲みが、ない・途中で切れている（モデルの出力の長さの上限で、`</summary` までで終わることがある）：そこまでを、要約として�
-            body = body.replacingOccurrences(of: #"</?s?u?m?m?a?r?y?$"#, with: "", options: .regularExpression)
+            body = body.replacingOccurrences(of: #"</?(s(u(m(m(a(r(y)?)?)?)?)?)?)?$"#, with: "", options: .regularExpression)   // `<summary` の、途中までの形だけ
         }
         var text = plain(body)
         // 囲みが、空で、答えが、閉じる囲みの**あと**にある（実際に、`<summary>\n</summary>` のあとに、要約を書くモデルがあった）：あとの文字を、要約として受ける

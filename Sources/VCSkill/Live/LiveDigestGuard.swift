@@ -45,7 +45,4 @@ public enum LiveDigestGuard {
         if line.isEmpty { return nil }
         return line.count > limit ? String(line.prefix(limit)) + "…" : line
     }
-
-    /// 検査。通れば nil。`source`：元の文字（前回の要約・発話）。
-    static func check(text: String, source: String) -> SummaryFailure? { SummaryGuard.check(summary: text, source: source) }
 }

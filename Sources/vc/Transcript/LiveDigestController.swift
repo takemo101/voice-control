@@ -19,20 +19,24 @@ import VCSkill
     @Published private(set) var enabled = false
 
     private var engine: Engine = .apple
+    /// 言語モデルの呼び出し役を、作る口（テストで、台本の偽物に、替える）。
+    var makeDigester: (Engine) -> LiveDigester = { LiveDigester(engine: $0) }
     /// 確定した発話を、渡してもらう口（`TranscriptSession` が、記録から作る）。
     private var lines: () -> [LiveLine] = { [] }
+    /// 動いている更新と、その持ち主の印。**終わるとき、自分の印を、確かめてから、片付ける**（`reset`・オフの直後に始めた、新しい更新を、古い更新が、消さない）。
     private var running: Task<Void, Never>?
+    private var runID: UUID?
     private var ticker: Task<Void, Never>?
     /// 前回の更新（なければ、動かし始めた時刻）・前回の失敗。
     private var lastRun = Date()
     private var lastFailure: Date?
     private var fresh: Task<Void, Never>?
-    /// 続けて失敗した回数（同じ発話で、何度も失敗するとき、その発話を、飛ばす）。
-    private var failureStreak = 0
+    /// 続けて失敗した、渡す発話の先頭と、その回数（**同じ発話**で、何度も失敗するとき、その発話を、飛ばす）。
+    private var failing: (first: UUID, count: Int)?
     /// 同じ発話で、これだけ続けて失敗したら、その発話を飛ばす（モデルが、特定の内容を、断り続けても、いまの話が、止まらない）。
     private static let skipAfterFailures = 3
 
-    /// 動かし始める（会議を始めたとき・パネルで、オンにしたとき）。`enabled` が false なら、止める。
+    /// 動かし始める（会議を始めたとき・パネルで、オンにしたとき）。`enabled` が false なら、止める（動いている更新も、やめる）。
     func configure(enabled: Bool, engine: Engine, lines: @escaping () -> [LiveLine]) {
         self.engine = engine
         self.lines = lines
@@ -43,11 +47,14 @@ import VCSkill
             ticker = Task { [weak self] in
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(5))   // try?: 取りやめられたら、ループを抜ける（`isCancelled`）
+                    guard !Task.isCancelled else { return }
                     self?.poll()
                 }
             }
         } else {
             ticker?.cancel(); ticker = nil
+            cancelRunning()
+            status = .idle
         }
     }
 
@@ -59,7 +66,7 @@ import VCSkill
         run(until: .caughtUp)
     }
 
-    /// 止めたとき：残りの発話を、取り込んで、話題の流れを、完成させる（会議の Markdown に、入る）。
+    /// 止めたとき：残りの発話を、取り込んで、途中結果を、最後まで更新する（会議の Markdown に、入る）。
     func flush() async {
         await running?.value
         guard enabled, !state.pending(lines()).isEmpty else { return }
@@ -70,14 +77,16 @@ import VCSkill
     /// 止めたとき：5 秒おきの確認を、やめる（動いている更新は、終わらせる）。
     func stopTicker() { ticker?.cancel(); ticker = nil }
 
-    /// 新しい会議：途中結果を、消す。
+    /// 新しい会議：途中結果と、会議ごとの状態（失敗の回数・タイマー）を、すべて消す。
     func reset() {
-        running?.cancel(); running = nil
+        cancelRunning()
         stopTicker()
+        fresh?.cancel(); fresh = nil
         enabled = false
         state = LiveDigestState()
         status = .idle
         lastFailure = nil
+        failing = nil
         freshPoints = []
     }
 
@@ -86,6 +95,11 @@ import VCSkill
 
     /// 見た目の確認用：作り物の状態を、差し込む。
     func seed(_ state: LiveDigestState, status: Status = .idle, fresh: Set<String> = []) { self.state = state; self.status = status; freshPoints = fresh }
+
+    private func cancelRunning() {
+        running?.cancel()
+        running = nil; runID = nil
+    }
 
     /// 前回になかった要点を、数秒だけ、「新しい」とする（読んでいる最中に、何が変わったかが、分かる）。最初の更新は、すべてが新しいので、印をつけない。
     private func markFresh(old: LiveDigest?, new: LiveDigest?) {
@@ -101,35 +115,56 @@ import VCSkill
 
     private enum Goal { case caughtUp, empty }
 
-    /// 渡す発話が、なくなる（`caughtUp`：残りが、更新の時機に満たなくなる・`empty`：全部）まで、1 回ずつ、更新する。
+    /// 更新を始める：**最初の 1 回は、必ず、更新する**（時機は、呼ぶ側が、決めた：60 秒たっていれば、1 件でも）。そのあと、渡す発話が、なくなる（`caughtUp`：残りが、更新の時機に満たなくなる・`empty`：全部）まで、1 回ずつ、更新する。
     private func run(until goal: Goal) {
-        let digester = LiveDigester(engine: engine)
+        let digester = makeDigester(engine)
+        let id = UUID()
+        runID = id
         status = .updating
         running = Task { [weak self] in
             guard let self else { return }
-            defer { running = nil }
-            while !Task.isCancelled {
+            defer { if runID == id { running = nil; runID = nil } }
+            var first = true
+            while runID == id, !Task.isCancelled {
                 let pending = state.pending(lines())
-                guard !pending.isEmpty, goal == .empty || pending.count >= LiveSchedule.minimumLines || state.digest == nil else { break }
-                switch await digester.advance(state, pending: pending, now: Date()) {
+                guard !pending.isEmpty else { break }
+                if !first, goal == .caughtUp, pending.count < LiveSchedule.minimumLines, state.digest != nil { break }
+                first = false
+                let startMarks = Set(state.marks.map(\.id))
+                let result = await digester.advance(state, pending: pending, now: Date())
+                guard runID == id, !Task.isCancelled else { return }   // 待っている間に、止められた・作り直された
+                switch result {
                 case let .success(next):
-                    guard !Task.isCancelled else { return }
-                    markFresh(old: state.digest, new: next.digest)
-                    state = next
-                    lastRun = Date(); lastFailure = nil; failureStreak = 0
+                    apply(next, startMarks: startMarks)
+                    lastRun = Date(); lastFailure = nil; failing = nil
                 case let .failure(why):
-                    guard !Task.isCancelled else { return }
                     status = .failed("\(why)")
                     lastFailure = Date()
-                    failureStreak += 1
-                    if failureStreak >= Self.skipAfterFailures {   // 同じ発話で、続けて失敗：飛ばして、次へ進む
-                        state.consumed.formUnion(digester.nextBatch(pending).map(\.id))
-                        failureStreak = 0
-                    }
+                    noteFailure(digester.nextBatch(pending))
                     return
                 }
             }
-            if !Task.isCancelled { status = .idle }
+            if runID == id, !Task.isCancelled { status = .idle }
+        }
+    }
+
+    /// 更新の結果を、いまの状態に、**足す**（結果の状態で、丸ごと置き換えない：更新を待っている間に、利用者が消した目印が、戻らない）。`startMarks`：更新を始めたときの、目印。
+    private func apply(_ next: LiveDigestState, startMarks: Set<UUID>) {
+        markFresh(old: state.digest, new: next.digest)
+        state.digest = next.digest
+        state.consumed.formUnion(next.consumed)
+        state.marks.append(contentsOf: next.marks.filter { !startMarks.contains($0.id) })   // この更新で、できた目印だけ
+    }
+
+    /// 失敗した更新の、渡した発話を、覚える：**同じ先頭の発話で**、続けて失敗したら、その発話の塊を、飛ばす。
+    private func noteFailure(_ batch: [LiveLine]) {
+        guard let first = batch.first?.id else { return }
+        let count = (failing?.first == first ? failing!.count : 0) + 1
+        if count >= Self.skipAfterFailures {
+            state.consumed.formUnion(batch.map(\.id))
+            failing = nil
+        } else {
+            failing = (first, count)
         }
     }
 }

@@ -41,7 +41,7 @@ struct LiveCommand: Command {
         let started = Date()
         let result = await replayLive(meeting.lines, batch: batch, digester: LiveDigester(engine: context.engine))
         heading("いまの話")
-        kv("エンジン", context.engine.server == nil ? "Apple のモデル" : "ローカルのサーバー", width: 6)
+        kv("エンジン", engineLabel(context.engine), width: 6)
         for (index, digest) in result.digests.enumerated() {
             print("  \(min((index + 1) * batch, meeting.lines.count)) 件目：" + Style.green(digest.topic))
             for point in digest.points { print("      ・" + point) }
@@ -66,8 +66,7 @@ struct EvalLiveCommand: Command {
         let rounds = max(1, arguments.option("--rounds").flatMap(Int.init) ?? 1)
         guard let folder = arguments.positionals.first else { usageError("eval-live", "フォルダを渡してください（例: vc eval-live corpus/live）") }
         requireAppleIntelligence(for: context.engine)
-        let files = ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).filter { $0.hasSuffix(".txt") }.sorted()
-        guard !files.isEmpty else { fail("測るファイルが、ありません: \(folder)") }
+        let files = meetingFiles(in: folder)
         let digester = LiveDigester(engine: context.engine)
         func groups(_ text: String?) -> [[String]] { (text ?? "").split(separator: ",").map { $0.split(separator: "/").map { $0.trimmingCharacters(in: .whitespaces) } }.filter { !$0.isEmpty } }
         var passed = 0, total = 0, failures = 0
@@ -93,7 +92,7 @@ struct EvalLiveCommand: Command {
             }
         }
         heading("いまの話（\(total) 件・\(batch) 件ずつ）")
-        kv("エンジン", context.engine.server == nil ? "Apple のモデル" : "ローカルのサーバー", width: 10)
+        kv("エンジン", engineLabel(context.engine), width: 10)
         kv("合格", "\(passed)/\(total)（\(Int((Double(passed) / Double(max(total, 1)) * 100).rounded()))%）", width: 10)
         kv("失敗", "\(failures) 回（出力を読めない・話にない数字・遅い など）", width: 10)
         kv("平均", String(format: "%.1f 秒/件", seconds / Double(max(total, 1))), width: 10)

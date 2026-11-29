@@ -22,6 +22,14 @@ enum ModelCall {
         return try await session.respond(to: user, options: GenerationOptions(temperature: 0)).content
     }
 
+    /// 1 回の呼び出しを、時間の上限つきで行い、失敗を、**要約の失敗の種類**に直す（要約・いまの話が、共有する：時間切れ・取りやめ・そのほか）。整理は、結果の型が違うので、`withTimeout` を、直接使う。
+    static func attempt(timeout: TimeInterval, _ work: @escaping @Sendable () async throws -> String) async -> Result<String, SummaryFailure> {
+        do { return .success(try await withTimeout(timeout, work)) }
+        catch is TimeoutError { return .failure(.timedOut) }
+        catch is CancellationError { return .failure(.failed(tr("取りやめ"))) }
+        catch { return .failure(.failed("\(error)")) }
+    }
+
     /// `seconds` 以内に終わらなければ、`TimeoutError`（終わらなかった側は、取りやめる）。
     static func withTimeout<T: Sendable>(_ seconds: TimeInterval, _ work: @escaping @Sendable () async throws -> T) async throws -> T {
         try await withThrowingTaskGroup(of: T.self) { group in

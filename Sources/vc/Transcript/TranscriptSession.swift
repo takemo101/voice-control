@@ -46,7 +46,7 @@ import VCSpeech
     @Published private(set) var summaries: [MeetingSummary] = []
     @Published private(set) var summaryState = SummaryState.idle
     @Published private(set) var wrapUp = WrapUp.idle
-    /// いまの話（F83）：いまの話題・区間の要約。動かし役は、自分で時機を見る（発話が確定するたびと、5 秒おきに）。
+    /// いまの話（F83）：いまの話題・ここまでの要点（途中結果）と、更新ごとの目印。動かし役は、自分で時機を見る（発話が確定するたびと、5 秒おきに）。
     let live = LiveDigestController()
 
     private var capture: SystemAudioCapture?
@@ -69,6 +69,8 @@ import VCSpeech
     private var generation = 0
     private var micGeneration = 0
     private var isStopping = false
+    /// マイクを入れた直後に、読み捨てる秒数（小さな「ぷつ」を、認識が「あ」と聞き取る）。
+    private static let micWarmup: TimeInterval = 0.5
 
     var isActive: Bool { state == .starting || state == .running }
 
@@ -155,8 +157,8 @@ import VCSpeech
             do { audio = try mic.start() } catch { await transcriber.finish(); throw error }
             self.mic = mic
             micTranscriber = transcriber
-            origins[.me] = Date().timeIntervalSince(log.meetingStart ?? Date())
-            micReader = readAudio(audio, into: transcriber, warmup: 0.5)
+            origins[.me] = Date().timeIntervalSince(log.meetingStart ?? Date()) + Self.micWarmup   // 読み捨てた分、認識の「0 秒」は、あとにずれる
+            micReader = readAudio(audio, into: transcriber, warmup: Self.micWarmup)
             micState = .running
         } catch {
             guard micGeneration == mine else { return }
@@ -242,9 +244,15 @@ import VCSpeech
         if on { live.poll() }
     }
 
-    /// 確定した発話（整理が通った文字）を、いまの話に渡す形で。
+    /// 確定した発話を、いまの話に渡す形で。**その時点の、画面の文字**（整理が終わっていれば、整理後・まだなら、元の文字：整理を、待たない）。
     private func liveLines() -> [LiveLine] {
-        log.entries.map { LiveLine(id: $0.id, date: $0.date, speaker: TranscriptLog.name($0.speaker), text: $0.text) }
+        log.entries.map { LiveLine(id: $0.id, date: $0.date, speaker: TranscriptLog.modelName($0.speaker), text: $0.text) }
+    }
+
+    /// 目印を、1 つ消す（画面から）。止めたあとで、すでに書いたファイルがあれば、そこからも、消す。
+    func removeLiveMark(id: UUID) {
+        live.removeMark(id: id)
+        if !isActive, meetingFile != nil { Task { await saveToFolder(settings: settings, announce: false) } }
     }
 
     // MARK: 後始末（止めたとき）
@@ -252,7 +260,7 @@ import VCSpeech
     /// 止めたとき：設定があれば、会議を要約して（`summaryAuto`）、Markdown を書く（`meetingFolder`）。**どちらも、失敗しても、文字起こしは、残る**。
     private func finishMeeting(settings: Settings, engine: Engine) async {
         guard !log.entries.isEmpty else { wrapUp = .idle; return }
-        await live.flush()   // 残りの発話を、話題の流れに、取り込む（会議の Markdown に、入る）
+        await live.flush()   // 残りの発話を、途中結果に、取り込む（会議の Markdown に、入る）
         if settings.summaryAuto ?? false {
             wrapUp = .working(tr("要約を作っています…"))
             await summarize(.all, entryIDs: nil, settings: settings, engine: engine)
@@ -290,7 +298,7 @@ import VCSpeech
     func summarize(_ scope: MeetingSummary.Scope, entryIDs: Set<UUID>?, settings: Settings, engine: Engine) async {
         if case .working = summaryState { return }
         let source = log.entries.filter { entryIDs?.contains($0.id) ?? true }
-        let lines = source.map { SummaryLine(speaker: TranscriptLog.name($0.speaker), text: $0.text) }
+        let lines = source.map { SummaryLine(speaker: TranscriptLog.modelName($0.speaker), text: $0.text) }
         var focus: String?
         if case let .focus(topic) = scope { focus = topic }
         summaryState = .working(focus)

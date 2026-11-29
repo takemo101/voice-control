@@ -146,6 +146,30 @@ import VCSpeech
         #expect(mark("予算", at: 0).copyText == "予算\n- 要点")
         #expect(LiveMark(at: Date(), updatedAt: Date(), topic: "予算", recent: "広告費の話になった", newPoints: []).copyText == "予算\n広告費の話になった")
     }
+    /// 目印は、**更新に使った最後の発話**に結ぶ：時刻が同じ・並びと時刻がずれていても、その発話の直後。その発話が消されたときだけ、時刻で置く。
+    @Test func aMarkIsPlacedRightAfterTheEntryItWasMadeFromEvenWhenTimesTieOrAreOutOfOrder() throws {
+        var log = TranscriptLog()
+        for (offset, text) in ["一つ目です。", "二つ目です。", "三つ目です。"].enumerated() { log.apply(update(text, final: true, at: Double(offset) * 5), speaker: .others) }
+        func shape(_ rows: [TranscriptLog.Row]) -> [String] {
+            rows.compactMap {
+                switch $0 {
+                case let .message(entry, _): return entry.text
+                case let .mark(mark): return "【\(mark.topic)】"
+                case .separator: return nil
+                }
+            }
+        }
+        let first = log.entries[0], second = log.entries[1]
+        // 時刻は、最後の発話より後ろ（更新の完了時刻）でも、結んだ発話の直後に入る
+        let late = LiveMark(at: Date(timeIntervalSince1970: 1_800_000_000 + 99), afterEntry: first.id, updatedAt: Date(), topic: "一つ目まで", newPoints: [])
+        let early = LiveMark(at: Date(timeIntervalSince1970: 1_800_000_000 - 99), afterEntry: second.id, updatedAt: Date(), topic: "二つ目まで", newPoints: [])
+        #expect(shape(log.rows(marks: [late, early])) == ["一つ目です。", "【一つ目まで】", "二つ目です。", "【二つ目まで】", "三つ目です。"])
+        // 結んだ発話が、消されたら、時刻（二つ目と三つ目の間）で置く
+        log.remove(id: second.id)
+        let orphan = LiveMark(at: Date(timeIntervalSince1970: 1_800_000_000 + 6), afterEntry: second.id, updatedAt: Date(), topic: "消えた発話の目印", newPoints: [])
+        #expect(shape(log.rows(marks: [orphan])) == ["一つ目です。", "【消えた発話の目印】", "三つ目です。"])
+        #expect(TranscriptLog.modelName(.others) == "相手" && TranscriptLog.modelName(.me) == "自分")   // モデルに見せる名前は、表示の言語に、よらない
+    }
 }
 
 /// 相手（会議の音）の整理は `tidySystem`・自分の声の整理は `tidy`：別々のスイッチ（F79・F80）。
