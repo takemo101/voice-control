@@ -59,8 +59,8 @@ struct MeetingDocument {
     let entries: [TranscriptLog.Entry]
     let summaries: [MeetingSummary]
     var timeZone = TimeZone.current
-    /// 話題の流れ（F83。オンにしていたときだけ）：終わった区間と、いまの話題。
-    var flow: [LiveDigest] = []
+    /// 会議の途中結果（F83。オンにしていたときだけ）：最後の、いまの話題と、ここまでの要点。
+    var liveDigest: LiveDigest?
 
     private func format(_ pattern: String, _ date: Date) -> String {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = timeZone; f.dateFormat = pattern
@@ -92,12 +92,9 @@ struct MeetingDocument {
             }
             out += ["## \(heading)", "", pick.text, ""]
         }
-        if !flow.isEmpty {
-            out += ["## \(tr("話題の流れ"))", ""]
-            for digest in flow {
-                out.append("- **\(format("HH:mm", digest.from))–\(format("HH:mm", digest.to))** \(digest.topic)")
-                for point in digest.points { out.append("  - \(point)") }
-            }
+        if let digest = liveDigest {
+            out += ["## \(tr("ここまでの要約（会議中の途中結果）"))", "", "**\(digest.topic)**", ""]
+            out += digest.points.map { "- \($0)" }
             out.append("")
         }
         out += ["## \(tr("文字起こし"))", ""]

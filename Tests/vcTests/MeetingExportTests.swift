@@ -48,13 +48,13 @@ import VCSkill
         #expect(md.contains("## ピックアップ：予算の話 担当者ごとに\n"))
     }
 
-    @Test func theTopicFlowGoesIntoTheMarkdownWithTimesAndPointsOnlyWhenThereIsOne() {
+    @Test func theLatestRunningDigestGoesIntoTheMarkdownOnlyWhenThereIsOne() {
         let start = Date(timeIntervalSince1970: 1_800_000_000)
         let utc = TimeZone(identifier: "UTC")!
-        let digest = LiveDigest(id: UUID(), topic: "予算の見直し", points: ["広告費を減らす案", "決定は来週"], from: start, to: start.addingTimeInterval(180), lineCount: 5, updatedAt: start)
-        let with = MeetingDocument(start: start, end: start, entries: [], summaries: [], timeZone: utc, flow: [digest]).markdown()
-        #expect(with.contains("## 話題の流れ\n") && with.contains("- **08:00–08:03** 予算の見直し\n  - 広告費を減らす案\n  - 決定は来週\n"))
-        #expect(!MeetingDocument(start: start, end: start, entries: [], summaries: [], timeZone: utc).markdown().contains("話題の流れ"))
+        let digest = LiveDigest(topic: "予算の見直し", points: ["広告費を減らす案", "決定は来週"], updatedAt: start)
+        let with = MeetingDocument(start: start, end: start, entries: [], summaries: [], timeZone: utc, liveDigest: digest).markdown()
+        #expect(with.contains("## ここまでの要約（会議中の途中結果）\n\n**予算の見直し**\n\n- 広告費を減らす案\n- 決定は来週\n"))
+        #expect(!MeetingDocument(start: start, end: start, entries: [], summaries: [], timeZone: utc).markdown().contains("ここまでの要約"))
     }
 
     @Test func withoutASummaryThereIsNoSummarySectionAndTheLatestOverallOneWins() {

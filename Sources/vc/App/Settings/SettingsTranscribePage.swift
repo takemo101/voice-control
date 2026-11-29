@@ -39,7 +39,7 @@ struct TranscribePage: View {
             RowDivider()
             SwitchRow(model: model, title: tr("止めたとき、自動で要約する"), detail: tr("会議の Markdown に入れる"), info: tr("会議を止めたとき、要約を作って、会議の Markdown に入れます（既定はオフ）。長い会議は、分けて要約します"), value: summary, restart: false) { $0.summaryAuto = $1 ? true : nil }
             RowDivider()
-            SwitchRow(model: model, title: tr("会議の途中で、いまの話を出す"), detail: tr("いまの話題と、ここまでの流れ"), info: tr("会話の面の上に、いまの話題と要点を、固定で出します。話題が変わると、終わった区間の要約が、会話の途中に入ります（畳める・消せる）。数件の発話がたまるか、1 分たつたびに、スキルを実行するモデル（設定 > モデル）で、作り直します（既定はオフ）。同じ LAN のサーバーを使っているときは、更新のたびに、会議の文字が送られます。話にない数字が出た要約は、出しません。パネルの「…」からも、切り替えられます。"), value: live, restart: false) { $0.liveSummary = $1 ? true : nil }
+            SwitchRow(model: model, title: tr("会議の途中で、いまの話を出す"), detail: tr("いまの話題と、ここまでの要点"), info: tr("会話の面の上に、いまの話題と、ここまでの要点（途中結果）を、固定で出します。数件の発話がたまるか、1 分たつたびに、前回の結果と新しい発話から、スキルを実行するモデル（設定 > モデル）で、作り直します（既定はオフ）。同じ LAN のサーバーを使っているときは、更新のたびに、会議の文字が送られます。話にない数字が出たときは、出しません。パネルの「…」からも、切り替えられます。"), value: live, restart: false) { $0.liveSummary = $1 ? true : nil }
             if tidy || summary || live, let server = engine.server, !server.isLoopback {
                 RowDivider()
                 Label(tr("同じ LAN のサーバー（\(server.endpoint)）へ、会議の文字が送られます。"), systemImage: "exclamationmark.triangle.fill")

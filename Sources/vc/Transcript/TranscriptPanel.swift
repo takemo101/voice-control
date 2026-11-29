@@ -25,9 +25,8 @@ import VCSkill
     @Published var tab = Tab.chat
     /// テーマ（例「予算の話」）の入力。
     @Published var focusText = ""
-    /// いまの話（F83）：帯を開いている（ここまでの流れまで、見せる）・畳んでいる区間・設定 `liveSummary`。
-    @Published var flowOpen = false
-    @Published var folded: Set<UUID> = []
+    /// いまの話（F83）：帯を開いている（要点を、すべて見せる）・設定 `liveSummary`。
+    @Published var digestOpen = false
     @Published var liveOn = false
 
     func stopSelecting() { selecting = false; selected = [] }
@@ -46,7 +45,6 @@ struct TranscriptPanelActions {
     let summarize: (MeetingSummary.Scope, Set<UUID>?) -> Void
     let delete: (UUID) -> Void
     let toggleLive: () -> Void
-    let deleteSection: (UUID) -> Void
     let reveal: (URL) -> Void
     let close: () -> Void
 }
@@ -158,7 +156,7 @@ struct TranscriptPanelView: View {
     // MARK: 吹き出し
 
     private var conversation: some View {
-        let rows = session.log.rows(matching: panel.query, sections: live.state.sections, folded: panel.folded)
+        let rows = session.log.rows(matching: panel.query)
         return ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
@@ -173,8 +171,6 @@ struct TranscriptPanelView: View {
                         case let .message(entry, startsGroup):
                             Bubble(entry: entry, startsGroup: startsGroup, panel: panel, copy: { actions.copyOne(entry.text) }, delete: { actions.delete(entry.id) })
                                 .padding(.top, startsGroup ? 8 : 0)
-                        case let .section(digest, count, folded):
-                            SectionCard(digest: digest, count: count, folded: folded, toggleFold: { if folded { panel.folded.remove(digest.id) } else { panel.folded.insert(digest.id) } }, delete: { panel.folded.remove(digest.id); actions.deleteSection(digest.id) })
                         }
                     }
                     if panel.query.isEmpty { liveBubble }

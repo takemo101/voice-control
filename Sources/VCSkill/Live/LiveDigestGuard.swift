@@ -3,7 +3,7 @@ import Foundation
 /// いまの話の出力の検査（**コード**。モデルの出力は、信頼しない）：囲みから、題と要点を取り出す・長さを切る・**話にない数字を出さない**。
 public enum LiveDigestGuard {
     public static let maxTopicLength = 30
-    public static let maxPoints = 3
+    public static let maxPoints = 5
     public static let maxPointLength = 60
 
     /// 出力から、題と要点を取り出す。題が取り出せなければ nil。
@@ -34,27 +34,6 @@ public enum LiveDigestGuard {
         line = line.trimmingCharacters(in: .whitespacesAndNewlines)
         if line.isEmpty { return nil }
         return line.count > limit ? String(line.prefix(limit)) + "…" : line
-    }
-
-    /// 話題の変わり目の番号（1 から）を取り出す。`nil`：変わらない・読めない・範囲外（読めないときも、変わらないことにする：誤って区切るより、続けるほうが、害が小さい）。
-    /// `<switch>3</switch>` が正式。小さなモデルは、囲みを書かずに、「3」や、行をそのまま写した「[3] 相手: …」を返すので、**先頭の番号**も、受ける。
-    /// ただし、番号のあとに文字があれば、**その番号の行と、合っているとき**だけ（小さなモデルは、ありもしない行を、作る）。`NONE` が付いていたら、変わらない。
-    static func extractSwitch(_ response: String, lines: [String]) -> Int? {
-        var body = response.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let open = body.range(of: "<switch>") {
-            body = String(body[open.upperBound...])
-            if let close = body.range(of: "</switch>") { body = String(body[..<close.lowerBound]) }
-        }
-        body = body.precomposedStringWithCompatibilityMapping
-        guard !body.uppercased().hasPrefix("NONE"), let match = body.range(of: #"^\s*\[?\s*[0-9]{1,3}"#, options: .regularExpression),
-              let number = Int(body[match].filter(\.isNumber)), (1...max(lines.count, 1)).contains(number) else { return nil }
-        let rest = body[match.upperBound...].trimmingCharacters(in: CharacterSet(charactersIn: " \t\n]:：.、"))
-        if rest.isEmpty { return number }
-        if rest.uppercased().hasPrefix("NONE") { return nil }
-        // 写した行が、その番号の行と、合っているか（話し手の名前は、除く）
-        let echoed = rest.replacingOccurrences(of: #"^(相手|自分)\s*[:：]\s*"#, with: "", options: .regularExpression).prefix(4)
-        let actual = lines[number - 1].replacingOccurrences(of: #"^(相手|自分)\s*[:：]\s*"#, with: "", options: .regularExpression)
-        return echoed.isEmpty || actual.hasPrefix(echoed) || actual.contains(echoed) ? number : nil
     }
 
     /// 検査。通れば nil。`source`：元の文字（前回の要約・発話）。

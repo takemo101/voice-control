@@ -275,7 +275,7 @@ import VCSpeech
 
     /// いまの会議の文書（Markdown・字幕の元）。
     func document() -> MeetingDocument {
-        MeetingDocument(start: log.meetingStart ?? Date(), end: endedAt ?? Date(), entries: log.entries, summaries: summaries, flow: live.state.flow)
+        MeetingDocument(start: log.meetingStart ?? Date(), end: endedAt ?? Date(), entries: log.entries, summaries: summaries, liveDigest: live.state.digest)
     }
 
     // MARK: 要約（F82）

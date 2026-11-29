@@ -45,7 +45,6 @@ import VCSpeech
             summarize: { [weak self] scope, ids in self?.summarize(scope, ids) },
             delete: { [weak self] id in self?.delete(id) },
             toggleLive: { [weak self] in self?.toggleLive() },
-            deleteSection: { [weak self] id in self?.session.live.removeSection(id: id) },
             reveal: { NSWorkspace.shared.activateFileViewerSelecting([$0]) },
             close: { [weak self] in self?.window?.close() }))
         let hosting = NSHostingView(rootView: root.userScaled().environment(\.colorScheme, .dark))
@@ -58,8 +57,8 @@ import VCSpeech
     /// 見た目の確認用（`vc transcript-preview --demo --summary`）：要約の面を開く。
     func openSummaryTabForPreview() { panel.tab = .summary }
 
-    /// 見た目の確認用（`--demo --live`）：いまの話の帯を出す（`open`：ここまでの流れまで、開く）。
-    func showLiveForPreview(open: Bool) { panel.liveOn = true; panel.flowOpen = open }
+    /// 見た目の確認用（`--demo --live`）：いまの話の帯を出す（`open`：要点を、すべて見せる）。
+    func showLiveForPreview(open: Bool) { panel.liveOn = true; panel.digestOpen = open }
 
     /// 空の画面の案内（ショートカット）と、取り込む音の名前を、いまの設定から。
     private func refreshHints() {

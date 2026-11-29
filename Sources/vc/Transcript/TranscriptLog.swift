@@ -1,6 +1,5 @@
 import Foundation
 import VCCore
-import VCSkill
 import VCSpeech
 
 /// 文字起こしの記録（メモリ）：確定した文の並びと、話し手ごとの確定前の文字（SPEC F80。相手＝システム音声・自分＝マイク）。**純粋**（画面・音声・モデルを、持たない）：更新の適用・整理後の置き換え・Markdown の書き出し。
@@ -84,44 +83,29 @@ struct TranscriptLog: Equatable {
         case separator(Date)
         /// 1 つの吹き出し。`startsGroup`：続けて話した文（同じ話し手）の、先頭（名前と時刻を出す）。
         case message(Entry, startsGroup: Bool)
-        /// 終わった区間の要約のカード（F83）：その区間の最後に入る。`count`：その区間の発話の数・`folded`：畳んでいる（区間の吹き出しを、出さない）。
-        case section(LiveDigest, count: Int, folded: Bool)
 
         var id: String {
             switch self {
             case let .separator(date): return "sep-\(date.timeIntervalSince1970)"
             case let .message(entry, _): return entry.id.uuidString
-            case let .section(digest, _, _): return "sec-\(digest.id.uuidString)"
             }
         }
     }
 
-    /// 吹き出しの並び。`query` が空でなければ、その文字を含む文だけ（大文字小文字は、区別しない。元の文字も、探す）。区間のカードは、探しているときは、出さない。
+    /// 吹き出しの並び。`query` が空でなければ、その文字を含む文だけ（大文字小文字は、区別しない。元の文字も、探す）。
     /// - `groupGap`：これ以内に続いた文は、同じ話の続き（名前・時刻を、繰り返さない）。
     /// - `separatorGap`：これより空いたら、時刻の区切りを入れる。最初の文の前にも、入れる。
-    /// - `sections`：終わった区間（F83）。その区間の**最後の発話のあと**に、カードを入れる。`folded` にある区間は、吹き出しを、畳む（カードだけ）。区間の範囲は、発話の**時刻**で決める（発話を消されても、ずれない）。
-    func rows(matching query: String = "", sections: [LiveDigest] = [], folded: Set<UUID> = [], groupGap: TimeInterval = 20, separatorGap: TimeInterval = 300) -> [Row] {
+    func rows(matching query: String = "", groupGap: TimeInterval = 20, separatorGap: TimeInterval = 300) -> [Row] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let searching = !needle.isEmpty
-        let shown = searching ? entries.filter { $0.text.localizedCaseInsensitiveContains(needle) || ($0.raw?.localizedCaseInsensitiveContains(needle) ?? false) } : entries
-        let cards = searching ? [] : sections
-        func section(of entry: Entry?) -> LiveDigest? { guard let entry else { return nil }; return cards.first { $0.from <= entry.date && entry.date <= $0.to } }
+        let shown = needle.isEmpty ? entries : entries.filter { $0.text.localizedCaseInsensitiveContains(needle) || ($0.raw?.localizedCaseInsensitiveContains(needle) ?? false) }
         var rows: [Row] = []
         var previous: Entry?
-        for (index, entry) in shown.enumerated() {
-            let owner = section(of: entry)
-            if owner == nil || !folded.contains(owner!.id) {
-                let gap = previous.map { entry.date.timeIntervalSince($0.date) }
-                if gap == nil || gap! > separatorGap { rows.append(.separator(entry.date)) }
-                // 話し手が替わったら、続きではない（名前と時刻を、出し直す）
-                rows.append(.message(entry, startsGroup: gap == nil || gap! > groupGap || previous?.speaker != entry.speaker))
-                previous = entry
-            }
-            // 区間の最後の発話のあとに、その区間のカード（次の発話が、別の区間か、なければ）
-            if let owner, section(of: shown.indices.contains(index + 1) ? shown[index + 1] : nil) != owner {
-                rows.append(.section(owner, count: entries.filter { owner.from <= $0.date && $0.date <= owner.to }.count, folded: folded.contains(owner.id)))
-                previous = nil   // カードのあとは、名前と時刻を、出し直す
-            }
+        for entry in shown {
+            let gap = previous.map { entry.date.timeIntervalSince($0.date) }
+            if gap == nil || gap! > separatorGap { rows.append(.separator(entry.date)) }
+            // 話し手が替わったら、続きではない（名前と時刻を、出し直す）
+            rows.append(.message(entry, startsGroup: gap == nil || gap! > groupGap || previous?.speaker != entry.speaker))
+            previous = entry
         }
         return rows
     }
