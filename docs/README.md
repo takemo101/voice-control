@@ -57,7 +57,7 @@ Sources/
   VCSpeech/            文字起こし・録音・トリガー（HotKeySpec：ホットキーの書き方・Settings+HotKey：設定の解釈）・Esc（EscapeKey）・声の流れの調整（VoiceLoop：トリガー・録音・Esc・認識の待ち行列・発話ごとの Task。差し替え口は Transcribing・Recording・EscapeSource。状態は VoiceActivity・VoiceInputQueue）・会議の音の取り込み（SystemAudioCapture・SegmentTranscriber・MicStream・AudioLevel）
 Tests/                 単体テスト（Swift Testing）。ターゲットごと（`Tests/<ターゲット>Tests/`。1 ファイル 1 領域でファイル名はスイート名）：VCCoreTests・VCDecisionTests・VCSpeechTests・VCSkillTests・vcTests（`vc` の引数の読み方・コマンドの一覧・スキルの実行の表示）。Tests/TestSupport/ は、複数のターゲットが使う偽物（`OptionScorer` の偽物など）の、テスト専用のターゲット（テストターゲットだけが依存し、本番のターゲットは依存しない）
 adapters/              ACP アダプターの版を固定したもの（claude/・codex/ の package.json と package-lock.json。アプリに同梱し、利用者が選んだときだけ入れる）
-corpus/                評価用の文（gate-en.tsv：gate.tsv の英語の訳〔音声認識の言語が英語のときの測定〕・command-safety*.tsv：自動モードのコマンドの無害判定〔`vc eval-judge command` と command-auto〕・gate.tsv：「操作の依頼か」の判定。`vc eval-gate`・`just eval`。chat-image*.tsv：会話で撮ったスクリーンショットを使うかの判定〔`vc eval-judge image`〕・chat-web*.tsv：最新の情報が要る質問かの判定〔`vc eval-judge web`〕・image-source*.tsv：スクリーンショットとコピーした画像の選び分け〔`vc eval-judge source`〕）・tidy.tsv／tidy-test.tsv（整理：`vc eval-tidy`）・summary/（作り物の会議の文字：`vc eval-summary`）
+corpus/                評価用の文（gate-en.tsv：gate.tsv の英語の訳〔音声認識の言語が英語のときの測定〕・command-safety*.tsv：自動モードのコマンドの無害判定〔`vc eval-judge command` と command-auto〕・gate.tsv：「操作の依頼か」の判定。`vc eval-gate`・`just eval`。chat-image*.tsv：会話で撮ったスクリーンショットを使うかの判定〔`vc eval-judge image`〕・chat-web*.tsv：最新の情報が要る質問かの判定〔`vc eval-judge web`〕・image-source*.tsv：スクリーンショットとコピーした画像の選び分け〔`vc eval-judge source`〕）・tidy.tsv／tidy-test.tsv（整理：`vc eval-tidy`）・summary/（作り物の会議の文字：`vc eval-summary`）・live/（作り物の会議と、期待する要点：`vc eval-live`）
 skills/
   voice-control-skill-author/  スキルを作るスキル（エージェント向け）
 .voice-control/

@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import vc
 import VCCore
+import VCSkill
 
 /// 会議の書き出し（F81・F82）：字幕（SRT・VTT）・会議の Markdown・ファイルへの書き込み。
 @Suite struct MeetingExportTests {
@@ -45,6 +46,24 @@ import VCCore
         let start = Date(timeIntervalSince1970: 1_800_000_000)
         let md = MeetingDocument(start: start, end: start, entries: [], summaries: [MeetingSummary(date: start, scope: .focus("予算の話\n担当者ごとに"), text: "- 500 万円")]).markdown()
         #expect(md.contains("## ピックアップ：予算の話 担当者ごとに\n"))
+    }
+
+    @Test func theLatestRunningDigestGoesIntoTheMarkdownOnlyWhenThereIsOne() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let utc = TimeZone(identifier: "UTC")!
+        let digest = LiveDigest(topic: "予算の見直し", points: ["広告費を減らす案", "決定は来週"], updatedAt: start)
+        let with = MeetingDocument(start: start, end: start, entries: [], summaries: [], timeZone: utc, liveDigest: digest).markdown()
+        #expect(with.contains("## ここまでの要約（会議中の途中結果）\n\n**予算の見直し**\n\n- 広告費を減らす案\n- 決定は来週\n"))
+        #expect(!MeetingDocument(start: start, end: start, entries: [], summaries: [], timeZone: utc).markdown().contains("ここまでの要約"))
+    }
+
+    @Test func theUpdatesOfTheCurrentTopicGoIntoTheMarkdownInOrderWithTheirNewPoints() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let utc = TimeZone(identifier: "UTC")!
+        let marks = [LiveMark(at: start, updatedAt: start, topic: "リリース", newPoints: ["3 日の予定"]), LiveMark(at: start, updatedAt: start.addingTimeInterval(120), topic: "予算", recent: "広告費の話になった", newPoints: [])]
+        let md = MeetingDocument(start: start, end: start, entries: [], summaries: [], timeZone: utc, liveMarks: marks).markdown()
+        #expect(md.contains("## いまの話の移り変わり\n\n- **08:00** リリース\n  - 3 日の予定\n- **08:02** 予算\n  - この間：広告費の話になった\n"))
+        #expect(!MeetingDocument(start: start, end: start, entries: [], summaries: [], timeZone: utc).markdown().contains("移り変わり"))
     }
 
     @Test func withoutASummaryThereIsNoSummarySectionAndTheLatestOverallOneWins() {

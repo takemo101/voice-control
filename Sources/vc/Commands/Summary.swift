@@ -3,7 +3,7 @@ import VCCore
 import VCSkill
 
 /// 会議の文字起こし（`相手: …` `自分: …` の行）を読む（要約の確認・測定用の、開発コマンドが、共有する）。
-private func readMeeting(_ path: String) -> (lines: [SummaryLine], header: [String: String]) {
+func readMeeting(_ path: String) -> (lines: [SummaryLine], header: [String: String]) {
     let text: String
     do { text = try String(contentsOfFile: path, encoding: .utf8) } catch { fail("読めません: \(path)（\(error)）") }
     var header: [String: String] = [:]

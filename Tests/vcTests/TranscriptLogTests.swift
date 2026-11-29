@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import vc
 import VCCore
+import VCSkill
 import VCSpeech
 
 /// 文字起こしの記録（F80）：更新の適用・整理後の置き換え・Markdown。
@@ -52,6 +53,7 @@ import VCSpeech
             switch row {
             case .separator: return "—"
             case let .message(_, startsGroup): return startsGroup ? "先" : "続"
+            case .mark: return "印"
             }
         }
         #expect(shape == ["—", "先", "続", "先", "—", "先"])
@@ -102,6 +104,47 @@ import VCSpeech
         log.apply(update("続けます。", final: true, at: 4), speaker: .me)    // 同じ話し手が続く：まとめる
         let groups = log.rows().compactMap { row -> Bool? in if case let .message(_, start) = row { return start } else { return nil } }
         #expect(groups == [true, true, false])
+    }
+
+    /// 実際にあった不具合：自分のマイクを入れるたび、最初に「あ」が出た（マイクの音の始まりの雑音を、認識が聞き取る）。
+    @Test func aOneCharacterRecognitionFromMyMicIsNoiseButNotFromTheOtherSideOrAWord() {
+        var log = TranscriptLog()
+        #expect(log.apply(update("あ", final: true), speaker: .me) == nil && log.apply(update("あ。", final: true), speaker: .me) == nil)
+        log.apply(update("ん", final: false), speaker: .me)
+        #expect(log.entries.isEmpty && log.tentative[.me] == nil)                          // 確定前も、出さない
+        #expect(log.apply(update("はい", final: true), speaker: .me)?.text == "はい")        // 2 文字以上は、ふつうの文
+        #expect(log.apply(update("あ", final: true), speaker: .others)?.text == "あ")       // 相手の音には、かけない
+    }
+    // MARK: 更新ごとの「いまの話」の目印（F83）
+
+    private func mark(_ topic: String, at seconds: TimeInterval) -> LiveMark {
+        LiveMark(at: Date(timeIntervalSince1970: 1_800_000_000 + seconds), updatedAt: Date(timeIntervalSince1970: 1_800_000_000 + seconds + 3), topic: topic, newPoints: ["要点"])
+    }
+
+    @Test func eachMarkComesRightAfterTheLastSentenceItUsedAndNotWhenSearching() {
+        var log = TranscriptLog()
+        for (offset, text) in ["一つ目です。", "二つ目です。", "三つ目です。"].enumerated() { log.apply(update(text, final: true, at: Double(offset) * 5), speaker: .others) }
+        func shape(_ rows: [TranscriptLog.Row]) -> [String] {
+            rows.compactMap {
+                switch $0 {
+                case let .message(entry, _): return entry.text
+                case let .mark(mark): return "【\(mark.topic)】"
+                case .separator: return nil
+                }
+            }
+        }
+        // 二つ目（5 秒）までを使った更新 → 二つ目のあと／最後（10 秒）までを使った更新 → 最後のあと
+        let marks = [mark("前半", at: 5), mark("全体", at: 10)]
+        #expect(shape(log.rows(marks: marks)) == ["一つ目です。", "二つ目です。", "【前半】", "三つ目です。", "【全体】"])
+        #expect(shape(log.rows(matching: "三つ目", marks: marks)) == ["三つ目です。"])           // 探しているときは、出さない
+        #expect(shape(log.rows(marks: [mark("早い", at: -1)])).first == "【早い】")               // 最初の発話より前の時刻は、先頭
+    }
+    /// コピーした文字は、貼り付け先で、そのまま読める：題の行と、箇条書き。
+    @Test func theCopiedTextOfTheCurrentTopicAndOfAMarkIsAHeadlineWithBullets() {
+        let digest = LiveDigest(topic: "予算の見直し", points: ["広告費を減らす案", "決定は来週"], updatedAt: Date())
+        #expect(digest.copyText == "いまの話：予算の見直し\n- 広告費を減らす案\n- 決定は来週")
+        #expect(mark("予算", at: 0).copyText == "予算\n- 要点")
+        #expect(LiveMark(at: Date(), updatedAt: Date(), topic: "予算", recent: "広告費の話になった", newPoints: []).copyText == "予算\n広告費の話になった")
     }
 }
 

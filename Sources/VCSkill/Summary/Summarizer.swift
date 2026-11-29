@@ -52,8 +52,7 @@ public struct Summarizer: Sendable {
         }
         var parts: [String] = []
         for chunk in SummaryChunker.chunks(lines, budget: chunkBudget) {
-            let source = chunk.map(\.formatted).joined(separator: "\n")
-            switch await call(system: SummaryPrompt.system(instructions: instructions, focus: focus, reducing: false), user: SummaryPrompt.user(lines: chunk), source: source) {
+            switch await summarizeChunk(chunk, focus: focus) {
             case let .summary(text): parts.append(text)
             case .nothing: continue
             case let .failed(why): return .failed(why)
@@ -64,7 +63,8 @@ public struct Summarizer: Sendable {
         while parts.count > 1 {
             round += 1
             let groups = SummaryChunker.groups(parts, budget: chunkBudget)
-            if round > maxRounds || groups.count >= parts.count { return .failed(.tooLong) }   // 縮まらない・何度やっても終わらない
+            // これ以上、縮まらない・何度やっても終わらない（モデルの要約が、長いまま）：失敗にせず、**区間ごとの要約を、そのまま並べる**（長い会議で、全体の要約が、何も出ないより、ずっとよい）
+            if round > maxRounds || groups.count >= parts.count { return .summary(Self.stacked(parts)) }
             var next: [String] = []
             for group in groups {
                 if group.count == 1 { next.append(group[0]); continue }
@@ -97,6 +97,23 @@ public struct Summarizer: Sendable {
 
     enum Step: Equatable { case summary(String), nothing, failed(SummaryFailure) }
 
+    /// 1 つの塊を、要約する。**読めない答え（囲みがない・発話の写し）のときは、塊を半分に分けて、やり直す**（モデルは、特定の塊で、要約せずに、発話を写すことがある。実際に、そうなった：1 つの塊の失敗で、会議全体の要約が、出なかった）。
+    private func summarizeChunk(_ chunk: [SummaryLine], focus: String?, depth: Int = 0) async -> Step {
+        let source = chunk.map(\.formatted).joined(separator: "\n")
+        let step = await call(system: SummaryPrompt.system(instructions: instructions, focus: focus, reducing: false), user: SummaryPrompt.user(lines: chunk), source: source)
+        guard case .failed(.unreadable) = step, chunk.count > 1, depth < 2 else { return step }
+        let middle = chunk.count / 2
+        var texts: [String] = []
+        for half in [Array(chunk[..<middle]), Array(chunk[middle...])] {
+            switch await summarizeChunk(half, focus: focus, depth: depth + 1) {
+            case let .summary(text): texts.append(text)
+            case .nothing: continue
+            case let .failed(why): return .failed(why)
+            }
+        }
+        return texts.isEmpty ? .nothing : .summary(texts.joined(separator: "\n\n"))
+    }
+
     private func call(system: String, user: String, source: String) async -> Step {
         switch await ask(system: system, user: user) {
         case let .success(output): return Self.decide(output: output, source: source)
@@ -113,12 +130,21 @@ public struct Summarizer: Sendable {
         catch { return .failure(.failed("\(error)")) }
     }
 
+    /// 発話を、何個の塊に分けるか（テスト用）。
+    static func chunkCount(_ lines: [SummaryLine], budget: Int) -> Int { SummaryChunker.chunks(lines, budget: budget).count }
+
+    /// まとめきれなかった、区間ごとの要約を、順に並べる（注記つき）。
+    static func stacked(_ parts: [String]) -> String {
+        "*" + tr("会議が長いため、区間ごとの要約を、そのまま並べています。") + "*\n\n" + parts.enumerated().map { "#### \($0.offset + 1)／\(parts.count)\n\($0.element)" }.joined(separator: "\n\n")
+    }
+
     /// モデルの出力 → 1 回の結果（**純粋**：取り出し・検査）。
     static func decide(output: String, source: String) -> Step {
         guard let extracted = SummaryGuard.extract(ToolLoopAgent.withoutThinking(output)) else { return .failed(.unreadable) }
         switch extracted {
         case .nothing: return .nothing
         case let .summary(text):
+            if SummaryGuard.echoesTranscript(text) { return .failed(.unreadable) }
             if let why = SummaryGuard.check(summary: text, source: source) { return .failed(why) }
             return .summary(text)
         }
