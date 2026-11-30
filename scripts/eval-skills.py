@@ -15,7 +15,7 @@ ap.add_argument("--engine", default="apple")
 ap.add_argument("--rounds", type=int, default=3)
 ap.add_argument("--skill")
 ap.add_argument("--corpus", default=os.path.join(ROOT, "corpus", "skills.tsv"))
-ap.add_argument("--jobs", type=int, default=2)
+ap.add_argument("--jobs", type=int, default=1, help="同時に動かす数。**既定は 1**：Apple の端末のモデルを、並べて呼ぶと、引数を落とした答えが増える（filler-add：2 並列 4/9・直列 12/12。2026-11-30）")
 args = ap.parse_args()
 
 vc = os.path.join(ROOT, ".build", "release", "vc")

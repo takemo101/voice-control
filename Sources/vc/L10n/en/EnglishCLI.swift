@@ -357,5 +357,18 @@ extension EnglishTables {
         "モデルを読めません: %@（設定ウィンドウ > モデル で取得）": "Can't load the model: %@ (download it in Settings > Models)",
         "モデルが見つかりません（探した場所: %@）": "Model not found (searched: %@)",
         "そのほか": "Other",
+        "つなぎ言葉の辞書に、語を足す（`filler-add` スキルが使う）": "Add a word to the filler-word dictionary (used by the `filler-add` skill)",
+        "音声入力（マイク）で、入力する文字から消す、つなぎ言葉（えーと・um など）の辞書に、語を足す。すでにあれば、何もしない。辞書は、次の入力から有効。": "Adds a word to the dictionary of filler words (um, uh…) removed from text typed by Voice input (microphone). Does nothing if it is already there. Takes effect from the next input.",
+        "語の検査：2〜20 文字・文字（かな・漢字・英数字）を含む・最後が助詞（を・は・も・が・に）でない・辞書は 200 語まで。通らない語は、理由を出して、辞書に入れない。": "Word check: 2–20 characters, contains a letter or digit, does not end in a Japanese particle (を・は・も・が・に), at most 200 words. A word that fails is not added; the reason is shown.",
+        "外す・既定に戻す・オン／オフは、設定ウィンドウ > 音声入力（マイク）で行う。設定は ~/.voice-control/settings.json の `fillers`（辞書）と `removeFillers`（オン／オフ）。": "Removing words, resetting and turning the feature on or off are done in Settings > Voice input (microphone). Settings live in ~/.voice-control/settings.json: `fillers` (dictionary) and `removeFillers` (on/off).",
+        "使えるのは `vc fillers add <語>` だけです（外す・オン／オフは、設定ウィンドウ > 音声入力（マイク））": "Only `vc fillers add <word>` is available (removing words and on/off are in Settings > Voice input (microphone))",
+        "語を渡してください（例: vc fillers add あのさ）": "Pass a word (e.g. vc fillers add あのさ)",
+        "辞書 %@ 語。つなぎ言葉の除去は、いま %@": "Dictionary: %@ words. Filler removal is currently %@",
+        "辞書に、すでにあります：%@": "Already in the dictionary: %@",
+        "辞書に追加しました：%@": "Added to the dictionary: %@",
+        "vc fillers add <語>…": "vc fillers add <word>…",
+        "「%@」を足せません：%@": "Cannot add \"%@\": %@",
+        "すでにあった：%@": "already there: %@",
+        "音声入力で消すには、設定ウィンドウ > 音声入力（マイク）で「つなぎ言葉を消す」をオンにしてください": "To remove them when typing, turn on \"Remove filler words\" in Settings > Voice input (microphone)",
     ]
 }
