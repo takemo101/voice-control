@@ -57,7 +57,11 @@ import VCSpeech
     private var micReader: Task<Void, Never>?
     private var tidyTail: Task<Void, Never>?
     private var wrapUpTask: Task<Void, Never>?
-    private var settings = Settings()
+    private var settings = Settings() {
+        didSet { replacementRules = WordReplacements.rules(setting: settings.replacements) }
+    }
+    /// 置き換え（F84）：設定から読んだ規則（設定が変わるたびに、読み直す）。認識した文字に、かける。
+    private var replacementRules: [WordReplacements.Rule] = []
     private var engine: Engine = .apple
     /// その話し手の認識の「0 秒」が、会議の始まりから、何秒あとか（止めて、また始めたとき、ずれる）。
     private var origins: [HistoryEntry.Source: TimeInterval] = [:]
@@ -240,6 +244,7 @@ import VCSpeech
 
     /// 動かすか（設定 `liveSummary`）を、いまの設定で決める。会議が動いている間だけ、5 秒おきの確認が走る。
     private func configureLive() {
+        live.vocabulary = Vocabulary.words(setting: settings.vocabulary)
         live.configure(enabled: isActive && (settings.liveSummary ?? false), engine: engine) { [weak self] in self?.liveLines() ?? [] }
     }
 
@@ -308,7 +313,7 @@ import VCSpeech
         var focus: String?
         if case let .focus(topic) = scope { focus = topic }
         summaryState = .working(focus)
-        let result = await Summarizer(engine: engine, instructionsSetting: settings.summaryInstructions).summarize(lines, focus: focus)
+        let result = await Summarizer(engine: engine, instructionsSetting: settings.summaryInstructions, vocabulary: Vocabulary.words(setting: settings.vocabulary)).summarize(lines, focus: focus)
         switch result {
         case let .summary(text):
             if scope == .all { summaries.removeAll { $0.scope == .all } }
@@ -339,6 +344,8 @@ import VCSpeech
     // MARK: 文の処理
 
     private func apply(_ update: SegmentTranscriber.Update, speaker: HistoryEntry.Source) {
+        var update = update
+        if !replacementRules.isEmpty { update = SegmentTranscriber.Update(text: WordReplacements.apply(replacementRules, to: update.text), isFinal: update.isFinal, date: update.date, range: update.range) }   // 置き換え（F84）：認識した文字に（相手も自分も。整理は、置き換えたあとを見る）
         let entry = log.apply(update, speaker: speaker, origin: origins[speaker] ?? 0)
         // 上のパネルの文字：直前に確定した文は濃く・いま聞こえている文は薄く（いま動いた側）
         HUD.shared.pushTranscript(level: nil, text: LiveCaptionText(confirmed: log.entries.last?.text ?? "", tentative: log.tentative[speaker] ?? ""))
@@ -363,7 +370,7 @@ import VCSpeech
     private func finalize(_ entry: TranscriptLog.Entry) async {
         var text = entry.text, raw: String?
         if Self.tidies(entry.speaker, settings: settings) {
-            let result = await Tidier(engine: engine, instructionsSetting: settings.tidyInstructions).tidy(entry.text)
+            let result = await Tidier(engine: engine, instructionsSetting: settings.tidyInstructions, vocabulary: Vocabulary.words(setting: settings.vocabulary)).tidy(entry.text)
             if case let .tidied(tidied) = result {
                 log.replace(id: entry.id, tidied: tidied)
                 raw = entry.text; text = tidied

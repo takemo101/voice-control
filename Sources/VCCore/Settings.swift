@@ -39,6 +39,8 @@ import Foundation
 /// - `tidy`・`tidyInstructions`：**整理モード**（認識した文字を、言語モデルで整えて、入力する。F79）。`tidy`：オンか（なければ、オフ）。`tidyInstructions`：整え方の指示（なければ、既定。解釈は VCSkill）。
 /// - `removeFillers`：音声入力で、つなぎ言葉（「えーと」など）を消すか。なければ、消さない。
 /// - `fillers`：消すつなぎ言葉の辞書（利用者が足し引きする）。なければ、既定の辞書（解釈は Speech 層）。
+/// - `vocabulary`・`replacements`：**語彙と置き換え**（F84）。`vocabulary`：正しく書いてほしい語（認識・整理・要約に渡す）。`replacements`：`認識された形 → 正しい形` の行（文字列の一致で置き換える）。なければ、なし。解釈は Speech 層。
+/// - `pasteMode`：**貼り付け方**（F85）。`paste`（既定）・`keep`（貼ったあと、文字をクリップボードに残す）・`copy`（貼らず、コピーするだけ）。解釈は Speech 層。
 /// - `multiStep`：1 つの依頼を、複数のステップに分けて実行するか。なければ、分ける（設定ウィンドウ > モデル で、1 依頼 = 1 スキル）。
 /// - `engine`：スキルを実行するモデル（`apple`・`ollama:<モデル>`・`openai:<モデル>@<ポート>`・LAN は `openai:<モデル>@<ホスト>:<ポート>`。解釈は Skill 層）。なければ、Apple。
 /// - `engineRests`：エンジンの種類（`ollama`・`openai`）ごとの、**最後に使った入力**（`<モデル>@<場所>` の、`<モデル>@…` の部分）。種類を切り替えても、それぞれの設定が、残る。使うのは、`engine` だけ。
@@ -91,6 +93,9 @@ public struct Settings: Codable, Sendable, Equatable {
     public var removeFillers: Bool?
     public var multiStep: Bool?
     public var fillers: [String]?
+    public var vocabulary: [String]?
+    public var replacements: [String]?
+    public var pasteMode: String?
     public var engine: String?
     public var engineApproved: String?
     public var engineRests: [String: String]?
@@ -146,6 +151,9 @@ public struct Settings: Codable, Sendable, Equatable {
         removeFillers = try c.decodeIfPresent(Bool.self, forKey: .removeFillers)
         multiStep = try c.decodeIfPresent(Bool.self, forKey: .multiStep)
         fillers = try c.decodeIfPresent([String].self, forKey: .fillers)
+        vocabulary = try c.decodeIfPresent([String].self, forKey: .vocabulary)
+        replacements = try c.decodeIfPresent([String].self, forKey: .replacements)
+        pasteMode = try c.decodeIfPresent(String.self, forKey: .pasteMode)
         engine = try c.decodeIfPresent(String.self, forKey: .engine)
         engineApproved = try c.decodeIfPresent(String.self, forKey: .engineApproved)
         engineRests = try c.decodeIfPresent([String: String].self, forKey: .engineRests)

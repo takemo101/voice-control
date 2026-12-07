@@ -69,3 +69,25 @@ import Testing
         #expect(result == .kept("はい", reason: nil))   // モデルを呼ばない：知らせない
     }
 }
+
+/// 語彙（F84）：指示の終わりに足す。**空なら、プロンプトは、そのまま**（既存の挙動・測定を、変えない）。
+@Suite struct VocabularyPromptTests {
+    @Test func anEmptyVocabularyLeavesThePromptUntouchedAndWordsAreListed() async {
+        let system = "SYSTEM"
+        #expect(VocabularyPrompt.appended(to: system, words: []) == system)
+        let with = VocabularyPrompt.appended(to: system, words: ["GitButler", "Claude Code"])
+        #expect(with.hasPrefix(system) && with.contains("- GitButler") && with.contains("- Claude Code"))
+        // 入力の長さの上限：多すぎる語は、先頭から
+        let many = (0..<100).map { "語彙\($0)" }
+        let lines = VocabularyPrompt.appended(to: system, words: many).split(separator: "\n").filter { $0.hasPrefix("- ") }
+        #expect(lines.count == VocabularyPrompt.maxWords)
+    }
+
+    /// 整理に、語彙が、渡る（語彙なしなら、渡らない：これまでと同じ指示）。
+    @Test func tidyPassesTheVocabularyToTheModelOnlyWhenThereIsOne() {
+        let withWords = Tidier(engine: .apple, instructionsSetting: nil, vocabulary: ["GitButler"]).systemPrompt
+        let without = Tidier(engine: .apple, instructionsSetting: nil).systemPrompt
+        #expect(withWords.contains("- GitButler") && !without.contains("Vocabulary"))
+        #expect(without == TidyPrompt.system(instructions: TidyPrompt.instructions(setting: nil)))
+    }
+}

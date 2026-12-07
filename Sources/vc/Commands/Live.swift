@@ -1,6 +1,7 @@
 import Foundation
 import VCCore
 import VCSkill
+import VCSpeech
 
 /// 会議の文字起こしの行を、**10 秒おきの発話**として、いまの話（F83）に、`batch` 件ずつ渡す（確認・測定用の、開発コマンドが、共有する）。
 /// 返す：渡すたびの、途中結果の並び・失敗した理由。失敗しても、次の更新で、また渡す（同じ発話を、最大 4 回まで）。
@@ -39,7 +40,7 @@ struct LiveCommand: Command {
         requireAppleIntelligence(for: context.engine)
         let meeting = readMeeting(path)
         let started = Date()
-        let result = await replayLive(meeting.lines, batch: batch, digester: LiveDigester(engine: context.engine))
+        let result = await replayLive(meeting.lines, batch: batch, digester: LiveDigester(engine: context.engine, vocabulary: Vocabulary.words(setting: context.currentSettings().vocabulary)))
         heading("いまの話")
         kv("エンジン", engineLabel(context.engine), width: 6)
         for (index, digest) in result.digests.enumerated() {
@@ -67,7 +68,7 @@ struct EvalLiveCommand: Command {
         guard let folder = arguments.positionals.first else { usageError("eval-live", "フォルダを渡してください（例: vc eval-live corpus/live）") }
         requireAppleIntelligence(for: context.engine)
         let files = meetingFiles(in: folder)
-        let digester = LiveDigester(engine: context.engine)
+        let digester = LiveDigester(engine: context.engine, vocabulary: Vocabulary.words(setting: context.currentSettings().vocabulary))
         func groups(_ text: String?) -> [[String]] { (text ?? "").split(separator: ",").map { $0.split(separator: "/").map { $0.trimmingCharacters(in: .whitespaces) } }.filter { !$0.isEmpty } }
         var passed = 0, total = 0, failures = 0
         var seconds = 0.0

@@ -44,6 +44,8 @@ The menu shows only what you use often: status, Open chat, Open Voice input (mee
 - **Paste the last input again** (shortcut in Settings > Keys, or the menu bar) and **copy a recent input** (the last five are kept in memory only).
 - **History** (Settings > History, **off by default**): when on, only the typed text and the time are saved, in `~/.voice-control/history.jsonl` (readable only by you), for 7 days by default. Search, copy, delete one, or delete all. Nothing is sent anywhere.
 - **Text cleanup**: remove filler words (um, uh…), and add a space before English text typed right after a word (never for Japanese).
+- **Vocabulary & replacements** (Settings > Voice input (microphone); also applied to meeting text): recognition often writes names and English words by sound. A **replacement** (`ギットバトラー → GitButler`) is always applied by string match (no language model). **Vocabulary** words are passed as spellings to tidy-up, summaries and “Now”, so they only help when a language model runs, and how much depends on the model (measured on synthetic sentences: 0/10 → 8/10 on a LAN model, 0/15 → 3/15 on the Apple model). They are *not* passed to speech recognition itself (tried; no effect on Japanese audio). Only the words you type are stored.
+- **Pasting** (Settings > Voice input (microphone)): “Paste, then restore” (default), “Paste, keep the text” (leave it on the clipboard), or “Copy only” (no paste, no Accessibility permission, no key sent afterwards). Kept or copied text may be recorded by clipboard-history apps.
 
 ## Settings pages
 

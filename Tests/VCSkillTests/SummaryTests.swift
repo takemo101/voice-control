@@ -207,4 +207,16 @@ import Testing
         let slow = Summarizer(instructionsSetting: nil, timeout: 0.05) { _, _ in try await Task.sleep(nanoseconds: 5_000_000_000); return "<summary>x</summary>" }
         #expect(await slow.summarize(lines) == .failed(.timedOut))
     }
+    /// 語彙（F84）は、要約の呼び出しに渡る。テーマの「行を選ぶ」呼び出しには、渡さない（要らない）。
+    @Test func vocabularyReachesTheSummaryCallButNotTheLineSelection() async {
+        actor Seen { var systems: [String] = []; func add(_ s: String) { systems.append(s) } }
+        let seen = Seen()
+        let summarizer = Summarizer(instructionsSetting: nil, vocabulary: ["GitButler"]) { system, user in
+            await seen.add(system)
+            return user.contains("<lines>") || system.contains("<lines>") ? "<lines>1</lines>" : "<summary>- 要点</summary>"
+        }
+        _ = await summarizer.summarize(lines, focus: "予算")
+        let systems = await seen.systems
+        #expect(systems.count == 2 && systems[0].contains("<lines>") && !systems[0].contains("- GitButler") && systems[1].contains("- GitButler"))
+    }
 }

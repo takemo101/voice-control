@@ -10,7 +10,9 @@ struct DictationPage: View {
 
     var body: some View {
         inputCard
+        pasteCard
         shapingCard
+        vocabularyCard
     }
 
     // MARK: 入力
@@ -50,6 +52,50 @@ struct DictationPage: View {
                 }
             }
         }
+    }
+
+    // MARK: 貼り付け方（F85）
+
+    private var pasteCard: some View {
+        Card(tr("貼り付け方")) {
+            Row(tr("入力のしかた"), detail: tr("文字を、どう渡すか"), info: tr("「貼って、元に戻す」は、貼ったあと、もとのクリップボードの中身に戻します（既定）。「貼って、文字を残す」は、貼ったあとも、入力した文字を、クリップボードに残します。「コピーだけ」は、貼り付けず、クリップボードにコピーするだけです（⌘V で、自分で貼ります。アクセシビリティの許可は要りません。入力のあとに送るキーも、送りません）。\n注意：「文字を残す」「コピーだけ」の文字は、クリップボードの履歴アプリにも、記録されます。")) {
+                Picker("", selection: Binding(get: { model.settings.pasteModeValue }, set: { model.setPasteMode($0) })) {
+                    Text(tr("貼って、元に戻す")).tag(PasteMode.paste)
+                    Text(tr("貼って、文字を残す")).tag(PasteMode.keep)
+                    Text(tr("コピーだけ")).tag(PasteMode.copy)
+                }
+                .labelsHidden().frame(width: 170)
+            }
+        }
+    }
+
+    // MARK: 語彙と置き換え（F84）
+
+    /// 正しく書いてほしい語（整理・要約に渡す）と、決まった言い換え（文字列の一致）。音声入力（会議）にも、効く。
+    private var vocabularyCard: some View {
+        let words = Vocabulary.words(setting: model.settings.vocabulary).count, rules = WordReplacements.rules(setting: model.settings.replacements).count
+        return Card(tr("語彙と置き換え"), info: tr("音声認識は、名前や英単語を、音で書いてしまうことがあります（「ギットバトラー」）。「語彙」は、正しく書いてほしい語で、整理・要約・いまの話に、綴りとして渡します（言語モデルが、整えるとき。整理などを使わないと、効きません）。「置き換え」は、決まった言い換えを、文字列の一致で、必ず行います（言語モデルは使いません）。どちらも、音声入力（会議）の文字にも、かかります。")) {
+            Collapsible(tr("語彙"), summary: words == 0 ? nil : tr("\(words) 語")) {
+                editor(text: $model.vocabularyText, problem: model.vocabularyProblem, hint: tr("正しく書いてほしい語を、1 行に 1 つ（例：GitButler）。2〜40 文字・200 語まで。"), save: model.saveVocabulary)
+            }
+            RowDivider()
+            Collapsible(tr("置き換え"), summary: rules == 0 ? nil : tr("\(rules) 行")) {
+                editor(text: $model.replacementsText, problem: model.replacementsProblem, hint: tr("「認識された形 → 正しい形」を、1 行に 1 つ（例：ギットバトラー → GitButler）。英数字の語は、単語全体・大文字小文字を区別しません。200 行まで。"), save: model.saveReplacements)
+            }
+        }
+    }
+
+    private func editor(text: Binding<String>, problem: String?, hint: String, save: @escaping () -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TextEditor(text: text)
+                .font(.system(size: 12)).frame(height: 84).scrollContentBackground(.hidden)
+                .padding(6).background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .textBackgroundColor)))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.1)))
+            Text(hint).font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if let problem { Label(problem, systemImage: "exclamationmark.circle.fill").font(.system(size: 11)).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
+            Button(tr("保存")) { save() }.buttonStyle(.borderedProminent).tint(Brand.rec1).controlSize(.small)
+        }
+        .padding(.horizontal, 14).padding(.bottom, 12)
     }
 
     // MARK: 整え方

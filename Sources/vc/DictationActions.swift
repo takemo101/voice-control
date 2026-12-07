@@ -56,9 +56,10 @@ import VCSpeech
 
     /// 履歴・直近の 1 件を、前面のアプリへ入れる（メニューから）。
     static func insert(_ text: String, paste: ClipboardPaste, settings: Settings, title: String) async {
-        let spaced = (settings.smartSpacing ?? true) ? SmartSpacing.adjusted(text, before: CaretContext.characterBeforeCaret()) : text
+        let spaced = (settings.smartSpacing ?? true) && settings.pasteModeValue != .copy ? SmartSpacing.adjusted(text, before: CaretContext.characterBeforeCaret()) : text
         do {
-            switch try await paste.insert(spaced) {
+            switch try await paste.insert(spaced, mode: settings.pasteModeValue) {
+            case .copiedOnly: HUD.shared.show(HUDContent(phase: .success, title: tr("コピーしました"), hint: tr("貼るときは ⌘V"), reply: text), hideAfter: 2)
             case .inserted: HUD.shared.show(HUDContent(phase: .success, title: title, reply: text), hideAfter: 1.8)
             case .notReceived(let kept):
                 HUD.shared.show(HUDContent(phase: .failure, title: tr("入力できませんでした"), hint: kept ? tr("文字は、クリップボードに入れました（⌘V で貼り付け）") : tr("前面のアプリが、貼り付けを受け取りませんでした"), reply: text), hideAfter: 5)

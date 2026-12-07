@@ -1,6 +1,7 @@
 import Foundation
 import VCCore
 import VCSkill
+import VCSpeech
 
 /// `vc summary <文字起こし.txt> [--focus <テーマ>] [--instructions <指示>]`：会議の要約を、試す（開発・確認用）。
 struct SummaryCommand: Command {
@@ -19,7 +20,7 @@ struct SummaryCommand: Command {
         requireAppleIntelligence(for: context.engine)
         let meeting = readMeeting(path)
         let started = Date()
-        let result = await Summarizer(engine: context.engine, instructionsSetting: instructions).summarize(meeting.lines, focus: focus)
+        let result = await Summarizer(engine: context.engine, instructionsSetting: instructions, vocabulary: Vocabulary.words(setting: context.currentSettings().vocabulary)).summarize(meeting.lines, focus: focus)
         heading("要約")
         kv("エンジン", engineLabel(context.engine), width: 6)
         kv("発話", "\(meeting.lines.count) 件", width: 6)
@@ -46,7 +47,7 @@ struct EvalSummaryCommand: Command {
         guard let folder = arguments.positionals.first else { usageError("eval-summary", "フォルダを渡してください（例: vc eval-summary corpus/summary）") }
         requireAppleIntelligence(for: context.engine)
         let files = meetingFiles(in: folder)
-        let summarizer = Summarizer(engine: context.engine, instructionsSetting: context.currentSettings().summaryInstructions)
+        let summarizer = Summarizer(engine: context.engine, instructionsSetting: context.currentSettings().summaryInstructions, vocabulary: Vocabulary.words(setting: context.currentSettings().vocabulary))
         var passed = 0, total = 0, seconds = 0.0
         var failures: [String] = []
         for file in files {

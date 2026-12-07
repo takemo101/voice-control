@@ -69,6 +69,11 @@ enum DownloadState: Equatable {
     @Published private(set) var engineDraft = EngineDraft(settings: Settings())
     @Published private(set) var downloads: [String: DownloadState] = [:]
     @Published var fillersText = ""
+    /// 語彙・置き換え（F84）の編集中の文字と、保存できなかった理由（不正な行があれば、保存しない）。
+    @Published var vocabularyText = ""
+    @Published var replacementsText = ""
+    @Published private(set) var vocabularyProblem: String?
+    @Published private(set) var replacementsProblem: String?
     /// 指示（整理の整え方・要約のまとめ方）の編集中の文字（設定になければ、既定を、出す）。
     @Published var instructionTexts: [InstructionKind: String] = [:]
     /// 文字起こしで選べるアプリ（「一覧を読む」で、はじめて読む：画面収録の許可の確認が、出うる）と、読めなかった理由。
@@ -135,6 +140,10 @@ enum DownloadState: Equatable {
         keyProblems = [:]
         engineDraft = EngineDraft(settings: settings)
         fillersText = (settings.fillers ?? []).joined(separator: "\n")
+        vocabularyText = (settings.vocabulary ?? []).joined(separator: "\n")
+        replacementsText = (settings.replacements ?? []).joined(separator: "\n")
+        vocabularyProblem = nil
+        replacementsProblem = nil
         for kind in InstructionKind.allCases { instructionTexts[kind] = kind.text(in: settings) }
     }
 
@@ -592,6 +601,36 @@ enum DownloadState: Equatable {
     }
 
     func clearMeetingFolder() { update(restart: false) { $0.meetingFolder = nil } }
+
+    /// 語彙（F84）を、保存する。**不正な行があれば、保存せず、その行と理由を出す**（直してから、もう一度）。読むのは、使うとき：再起動は、要らない。
+    func saveVocabulary() {
+        let lines = vocabularyText.split(whereSeparator: \.isNewline).map { String($0) }.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        let checked = Vocabulary.validate(lines: lines)
+        if let problem = checked.problem {
+            vocabularyProblem = problem.line.isEmpty ? "\(problem.issue)" : "「\(problem.line.prefix(30))」：\(problem.issue)"
+            return
+        }
+        vocabularyProblem = nil
+        update(restart: false) { $0.vocabulary = checked.words.isEmpty ? nil : checked.words }
+        vocabularyText = checked.words.joined(separator: "\n")
+    }
+
+    /// 置き換え（F84）を、保存する（`saveVocabulary` と同じ）。
+    func saveReplacements() {
+        let lines = replacementsText.split(whereSeparator: \.isNewline).map { String($0) }.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        let checked = WordReplacements.validate(lines: lines)
+        if let problem = checked.problem {
+            replacementsProblem = problem.line.isEmpty ? "\(problem.issue)" : "「\(problem.line.prefix(30))」：\(problem.issue)"
+            return
+        }
+        replacementsProblem = nil
+        let saved = checked.rules.map(WordReplacements.line)
+        update(restart: false) { $0.replacements = saved.isEmpty ? nil : saved }
+        replacementsText = saved.joined(separator: "\n")
+    }
+
+    /// 貼り付け方（F85）を、決める（入力のたびに読む設定：再起動は、要らない）。
+    func setPasteMode(_ mode: PasteMode) { update(restart: false) { $0.pasteMode = mode == .paste ? nil : mode.rawValue } }
 
     func resetFillers() {
         update { $0.fillers = nil }

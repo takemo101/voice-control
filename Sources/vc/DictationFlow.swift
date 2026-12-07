@@ -38,10 +38,12 @@ enum DictationFlow {
                 return
             }
         }
+        // 置き換え（F84。設定があるとき）：つなぎ言葉を消したあと・整理の前に（整理は、置き換えたあとの文字を見る）
+        utterance = WordReplacements.apply(WordReplacements.rules(setting: settings.replacements), to: utterance)
         // 整理モード（設定が on のとき。F79）：言語モデルで整える。**通らない・遅い・失敗は、元の文字**（整理のために、入力は、止まらない）
         if settings.tidy ?? false {
             HUD.shared.show(HUDContent(phase: .working, title: tr("整理しています…"), chip: chip))
-            let result = await Tidier(engine: context.engine, instructionsSetting: settings.tidyInstructions).tidy(utterance)
+            let result = await Tidier(engine: context.engine, instructionsSetting: settings.tidyInstructions, vocabulary: Vocabulary.words(setting: settings.vocabulary)).tidy(utterance)
             if token.isCancelled { return }
             if case let .kept(_, reason?) = result {
                 notice("\(reason)")
@@ -56,9 +58,12 @@ enum DictationFlow {
         }
         DictationActions.record(utterance, settings: settings)   // 直近の入力（メモリ）と、履歴（設定がオンのときだけ）
         // 英語の文字を、単語のすぐあとに入れるときは、空白を 1 つ足す（日本語には、働かない。読めなければ、足さない）
-        let typed = (settings.smartSpacing ?? true) ? SmartSpacing.adjusted(utterance, before: CaretContext.characterBeforeCaret()) : utterance
+        let typed = (settings.smartSpacing ?? true) && settings.pasteModeValue != .copy ? SmartSpacing.adjusted(utterance, before: CaretContext.characterBeforeCaret()) : utterance
         do {
-            switch try await paste.insert(typed) {
+            switch try await paste.insert(typed, mode: settings.pasteModeValue) {
+            case .copiedOnly:
+                print("  " + Style.green("✓") + tr(" コピーしました（\(utterance.count) 文字。貼り付けは、しません）"))
+                HUD.shared.show(HUDContent(phase: .success, title: tr("コピーしました"), hint: tr("貼るときは ⌘V"), chip: chip, reply: utterance), hideAfter: 2.5)   // 送るキー（F65）は、送らない
             case .inserted:
                 print("  " + Style.green("✓") + tr(" 入力しました（\(utterance.count) 文字）"))
                 // 入れたあとに送るキー：いまの候補（設定 `dictateMode`。古い設定は `dictateEnter`）。「送らない」なら、ここまで
