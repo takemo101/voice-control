@@ -69,33 +69,20 @@ struct DictationPage: View {
         }
     }
 
-    // MARK: 語彙と置き換え（F84）
+    // MARK: 語彙（F84）
 
-    /// 正しく書いてほしい語（整理・要約に渡す）と、決まった言い換え（文字列の一致）。音声入力（会議）にも、効く。
+    /// 正しく書いてほしい名前・用語（と、聞き間違い）。編集は、シートで。音声入力（会議）にも、効く。
     private var vocabularyCard: some View {
-        let words = Vocabulary.words(setting: model.settings.vocabulary).count, rules = WordReplacements.rules(setting: model.settings.replacements).count
-        return Card(tr("語彙と置き換え"), info: tr("音声認識は、名前や英単語を、音で書いてしまうことがあります（「ギットバトラー」）。「語彙」は、正しく書いてほしい語で、整理・要約・いまの話に、綴りとして渡します（言語モデルが、整えるとき。整理などを使わないと、効きません）。「置き換え」は、決まった言い換えを、文字列の一致で、必ず行います（言語モデルは使いません）。どちらも、音声入力（会議）の文字にも、かかります。")) {
-            Collapsible(tr("語彙"), summary: words == 0 ? nil : tr("\(words) 語")) {
-                editor(text: $model.vocabularyText, problem: model.vocabularyProblem, hint: tr("正しく書いてほしい語を、1 行に 1 つ（例：GitButler）。2〜40 文字・200 語まで。"), save: model.saveVocabulary)
-            }
-            RowDivider()
-            Collapsible(tr("置き換え"), summary: rules == 0 ? nil : tr("\(rules) 行")) {
-                editor(text: $model.replacementsText, problem: model.replacementsProblem, hint: tr("「認識された形 → 正しい形」を、1 行に 1 つ（例：ギットバトラー → GitButler）。英数字の語は、単語全体・大文字小文字を区別しません。200 行まで。"), save: model.saveReplacements)
+        let count = Vocabulary.entries(setting: model.settings.vocabulary).count
+        return Card(tr("語彙")) {
+            Row(tr("語彙"), detail: tr("名前や英単語を、正しく書かせる"), info: tr("音声認識は、名前や英単語を、音で書いてしまうことがあります（「ギットバトラー」）。「正しい綴り」を登録すると、整理・要約・いまの話のとき、言語モデルに綴りとして渡します（言語モデルが整えるときだけ効きます。効き目は、モデルによります）。「聞き間違い」（任意）を書くと、その形を、正しい綴りに、必ず置き換えます（文字列の一致で、言語モデルは使いません）。どちらも、音声入力（会議）の文字にも、かかります。")) {
+                HStack(spacing: 10) {
+                    if count > 0 { Text(tr("\(count) 語")).font(.system(size: 12)).foregroundStyle(.secondary) }
+                    Button(tr("編集…")) { model.openVocabulary() }.controlSize(.small)
+                }
             }
         }
-    }
-
-    private func editor(text: Binding<String>, problem: String?, hint: String, save: @escaping () -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            TextEditor(text: text)
-                .font(.system(size: 12)).frame(height: 84).scrollContentBackground(.hidden)
-                .padding(6).background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .textBackgroundColor)))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.1)))
-            Text(hint).font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            if let problem { Label(problem, systemImage: "exclamationmark.circle.fill").font(.system(size: 11)).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
-            Button(tr("保存")) { save() }.buttonStyle(.borderedProminent).tint(Brand.rec1).controlSize(.small)
-        }
-        .padding(.horizontal, 14).padding(.bottom, 12)
+        .sheet(isPresented: $model.vocabularySheet) { VocabularySheet(model: model) }
     }
 
     // MARK: 整え方
@@ -170,5 +157,50 @@ private struct SendKeyRow: View {
                 Label(problem, systemImage: "exclamationmark.circle.fill").font(.system(size: 11)).foregroundStyle(.red).padding(.horizontal, 14).padding(.bottom, 8)
             }
         }
+    }
+}
+
+/// 語彙の編集シート：1 行に、正しい綴りと、聞き間違い（任意。「、」で区切る）。「用語を追加」で行を足し、「完了」で、検査して、保存する。
+struct VocabularySheet: View {
+    @ObservedObject var model: SettingsModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(tr("語彙")).font(.system(size: 15, weight: .semibold))
+            Text(tr("正しく綴らせたい名前や単語。聞き間違い（任意）は、その形を、正しい綴りに置き換えます。「、」で区切って、複数書けます。")).font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                Text(tr("正しい綴り")).font(.system(size: 12, weight: .semibold)).frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 6) {
+                    Text(tr("聞き間違い")).font(.system(size: 12, weight: .semibold))
+                    Text(tr("任意")).font(.system(size: 12)).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Color.clear.frame(width: 18, height: 1)
+            }
+            ScrollView {
+                VStack(spacing: 8) {
+                    ForEach($model.vocabularyRows) { $row in
+                        HStack(spacing: 10) {
+                            TextField(tr("例: GitButler"), text: $row.term).textFieldStyle(.roundedBorder)
+                            TextField(tr("例: ギットバトラー、ギットバトラ"), text: $row.forms).textFieldStyle(.roundedBorder)
+                            Button { model.removeVocabularyRow(row.id) } label: { Image(systemName: "xmark") }
+                                .buttonStyle(.plain).foregroundStyle(.secondary).frame(width: 18).help(tr("この行を消す")).accessibilityLabel(tr("この行を消す"))
+                        }
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .frame(minHeight: 70, maxHeight: 280)
+            if let problem = model.vocabularyProblem {
+                Label(problem, systemImage: "exclamationmark.circle.fill").font(.system(size: 11)).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Button(tr("用語を追加")) { model.addVocabularyRow() }
+                Spacer()
+                Button(tr("完了")) { model.commitVocabulary() }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 620)
     }
 }

@@ -39,11 +39,11 @@ enum DictationFlow {
             }
         }
         // 置き換え（F84。設定があるとき）：つなぎ言葉を消したあと・整理の前に（整理は、置き換えたあとの文字を見る）
-        utterance = WordReplacements.apply(WordReplacements.rules(setting: settings.replacements), to: utterance)
+        utterance = WordReplacements.apply(Vocabulary.rules(setting: settings.vocabulary), to: utterance)
         // 整理モード（設定が on のとき。F79）：言語モデルで整える。**通らない・遅い・失敗は、元の文字**（整理のために、入力は、止まらない）
         if settings.tidy ?? false {
             HUD.shared.show(HUDContent(phase: .working, title: tr("整理しています…"), chip: chip))
-            let result = await Tidier(engine: context.engine, instructionsSetting: settings.tidyInstructions, vocabulary: Vocabulary.words(setting: settings.vocabulary)).tidy(utterance)
+            let result = await Tidier(engine: context.engine, instructionsSetting: settings.tidyInstructions, vocabulary: Vocabulary.terms(setting: settings.vocabulary)).tidy(utterance)
             if token.isCancelled { return }
             if case let .kept(_, reason?) = result {
                 notice("\(reason)")

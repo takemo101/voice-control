@@ -40,7 +40,7 @@ struct LiveCommand: Command {
         requireAppleIntelligence(for: context.engine)
         let meeting = readMeeting(path)
         let started = Date()
-        let result = await replayLive(meeting.lines, batch: batch, digester: LiveDigester(engine: context.engine, vocabulary: Vocabulary.words(setting: context.currentSettings().vocabulary)))
+        let result = await replayLive(meeting.lines, batch: batch, digester: LiveDigester(engine: context.engine, vocabulary: Vocabulary.terms(setting: context.currentSettings().vocabulary)))
         heading("いまの話")
         kv("エンジン", engineLabel(context.engine), width: 6)
         for (index, digest) in result.digests.enumerated() {
@@ -68,7 +68,7 @@ struct EvalLiveCommand: Command {
         guard let folder = arguments.positionals.first else { usageError("eval-live", "フォルダを渡してください（例: vc eval-live corpus/live）") }
         requireAppleIntelligence(for: context.engine)
         let files = meetingFiles(in: folder)
-        let digester = LiveDigester(engine: context.engine, vocabulary: Vocabulary.words(setting: context.currentSettings().vocabulary))
+        let digester = LiveDigester(engine: context.engine, vocabulary: Vocabulary.terms(setting: context.currentSettings().vocabulary))
         func groups(_ text: String?) -> [[String]] { (text ?? "").split(separator: ",").map { $0.split(separator: "/").map { $0.trimmingCharacters(in: .whitespaces) } }.filter { !$0.isEmpty } }
         var passed = 0, total = 0, failures = 0
         var seconds = 0.0

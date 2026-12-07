@@ -17,7 +17,7 @@ struct TidyCommand: Command {
         guard let text = arguments.positionals.first else { usageError("tidy", "整える文字を渡してください（例: vc tidy \"えーと明日の会議は3時、いや4時からです\"）") }
         requireAppleIntelligence(for: context.engine)
         let started = Date()
-        let result = await Tidier(engine: context.engine, instructionsSetting: instructions, vocabulary: Vocabulary.words(setting: context.currentSettings().vocabulary)).tidy(text)
+        let result = await Tidier(engine: context.engine, instructionsSetting: instructions, vocabulary: Vocabulary.terms(setting: context.currentSettings().vocabulary)).tidy(text)
         heading("整理")
         kv("エンジン", engineLabel(context.engine), width: 6)
         kv("元", text, width: 6)
@@ -48,7 +48,7 @@ struct EvalTidyCommand: Command {
         let text: String
         do { text = try String(contentsOfFile: corpus, encoding: .utf8) } catch { fail("読めません: \(corpus)（\(error)）") }
         let rows = text.split(separator: "\n").filter { !$0.hasPrefix("#") }.map { $0.split(separator: "\t", omittingEmptySubsequences: false).map(String.init) }.filter { $0.count >= 2 }
-        let tidier = Tidier(engine: context.engine, instructionsSetting: context.currentSettings().tidyInstructions, vocabulary: Vocabulary.words(setting: context.currentSettings().vocabulary))
+        let tidier = Tidier(engine: context.engine, instructionsSetting: context.currentSettings().tidyInstructions, vocabulary: Vocabulary.terms(setting: context.currentSettings().vocabulary))
         var fixed = 0, total = 0, kept: [String: Int] = [:]
         var failures: [String] = []
         var seconds = 0.0
