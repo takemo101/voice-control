@@ -37,6 +37,32 @@ import Testing
         #expect(board.wroteTransient)
     }
 
+    /// 「貼ったあとも、文字を残す」（F85）：貼り付け先が読んだあと、元には戻さず、入れた文字が、クリップボードに残る。ほかのアプリが書き換えていたら、上書きしない。
+    @Test func keepModeLeavesTheTypedTextOnTheClipboardUnlessSomeoneElseChangedIt() async throws {
+        let board = FakePasteboard(items: [["public.utf8-plain-text": Data("元の文".utf8)]])
+        let outcome = try await make(board, sent: { board.read() }).insert("入れる文字", mode: .keep)
+        #expect(outcome == .inserted)
+        #expect(board.text == "入れる文字")
+        let user: [[String: Data]] = [["public.utf8-plain-text": Data("利用者が、いまコピーした文".utf8)]]
+        let other = FakePasteboard(items: [])
+        try await make(other, sent: { other.read() }, between: { other.items = user; other.count += 1 }).insert("入れる文字", mode: .keep)
+        #expect(other.items == user)
+    }
+
+    /// 「コピーだけ」（F85）：⌘V を送らず、アクセシビリティの許可も要らず、文字が、クリップボードに入る。
+    @Test func copyModeOnlyCopiesAndNeedsNoPermission() async throws {
+        let board = FakePasteboard(items: [["public.utf8-plain-text": Data("元の文".utf8)]])
+        var sends = 0
+        let outcome = try await make(board, sent: { sends += 1 }, trusted: false).insert("コピーする文字", mode: .copy)
+        #expect(outcome == .copiedOnly)
+        #expect(sends == 0)
+        #expect(board.text == "コピーする文字")
+        // 既定（貼る）は、許可がなければ、これまでどおり、クリップボードに触らずに、投げる
+        let untouched = FakePasteboard(items: [["public.utf8-plain-text": Data("元の文".utf8)]])
+        await #expect(throws: ClipboardPaste.Failure.notTrusted) { try await make(untouched, sent: {}, trusted: false).insert("文字") }
+        #expect(untouched.text == "元の文")
+    }
+
     /// 元のクリップボードが空なら、空に戻す（入れた文字を、残さない）。
     @Test func anEmptyClipboardStaysEmpty() async throws {
         let board = FakePasteboard(items: [])

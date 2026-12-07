@@ -10,7 +10,9 @@ struct DictationPage: View {
 
     var body: some View {
         inputCard
+        pasteCard
         shapingCard
+        vocabularyCard
     }
 
     // MARK: 入力
@@ -50,6 +52,37 @@ struct DictationPage: View {
                 }
             }
         }
+    }
+
+    // MARK: 貼り付け方（F85）
+
+    private var pasteCard: some View {
+        Card(tr("貼り付け方")) {
+            Row(tr("入力のしかた"), detail: tr("文字を、どう渡すか"), info: tr("「貼って、元に戻す」は、貼ったあと、もとのクリップボードの中身に戻します（既定）。「貼って、文字を残す」は、貼ったあとも、入力した文字を、クリップボードに残します。「コピーだけ」は、貼り付けず、クリップボードにコピーするだけです（⌘V で、自分で貼ります。アクセシビリティの許可は要りません。入力のあとに送るキーも、送りません）。\n注意：「文字を残す」「コピーだけ」の文字は、クリップボードの履歴アプリにも、記録されます。")) {
+                Picker("", selection: Binding(get: { model.settings.pasteModeValue }, set: { model.setPasteMode($0) })) {
+                    Text(tr("貼って、元に戻す")).tag(PasteMode.paste)
+                    Text(tr("貼って、文字を残す")).tag(PasteMode.keep)
+                    Text(tr("コピーだけ")).tag(PasteMode.copy)
+                }
+                .labelsHidden().frame(width: 170)
+            }
+        }
+    }
+
+    // MARK: 語彙（F84）
+
+    /// 正しく書いてほしい名前・用語（と、聞き間違い）。編集は、シートで。音声入力（会議）にも、効く。
+    private var vocabularyCard: some View {
+        let count = Vocabulary.entries(setting: model.settings.vocabulary).count
+        return Card(tr("語彙")) {
+            Row(tr("語彙"), detail: tr("名前や英単語を、正しく書かせる"), info: tr("音声認識は、名前や英単語を、音で書いてしまうことがあります（「ギットバトラー」）。「正しい綴り」を登録すると、整理・要約・いまの話のとき、言語モデルに綴りとして渡します（言語モデルが整えるときだけ効きます。効き目は、モデルによります）。「聞き間違い」（任意）を書くと、その形を、正しい綴りに、必ず置き換えます（文字列の一致で、言語モデルは使いません）。どちらも、音声入力（会議）の文字にも、かかります。")) {
+                HStack(spacing: 10) {
+                    if count > 0 { Text(tr("\(count) 語")).font(.system(size: 12)).foregroundStyle(.secondary) }
+                    Button(tr("編集…")) { model.openVocabulary() }.controlSize(.small)
+                }
+            }
+        }
+        .sheet(isPresented: $model.vocabularySheet) { VocabularySheet(model: model) }
     }
 
     // MARK: 整え方
@@ -124,5 +157,50 @@ private struct SendKeyRow: View {
                 Label(problem, systemImage: "exclamationmark.circle.fill").font(.system(size: 11)).foregroundStyle(.red).padding(.horizontal, 14).padding(.bottom, 8)
             }
         }
+    }
+}
+
+/// 語彙の編集シート：1 行に、正しい綴りと、聞き間違い（任意。「、」で区切る）。「用語を追加」で行を足し、「完了」で、検査して、保存する。
+struct VocabularySheet: View {
+    @ObservedObject var model: SettingsModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(tr("語彙")).font(.system(size: 15, weight: .semibold))
+            Text(tr("正しく綴らせたい名前や単語。聞き間違い（任意）は、その形を、正しい綴りに置き換えます。「、」で区切って、複数書けます。")).font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                Text(tr("正しい綴り")).font(.system(size: 12, weight: .semibold)).frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 6) {
+                    Text(tr("聞き間違い")).font(.system(size: 12, weight: .semibold))
+                    Text(tr("任意")).font(.system(size: 12)).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Color.clear.frame(width: 18, height: 1)
+            }
+            ScrollView {
+                VStack(spacing: 8) {
+                    ForEach($model.vocabularyRows) { $row in
+                        HStack(spacing: 10) {
+                            TextField(tr("例: GitButler"), text: $row.term).textFieldStyle(.roundedBorder)
+                            TextField(tr("例: ギットバトラー、ギットバトラ"), text: $row.forms).textFieldStyle(.roundedBorder)
+                            Button { model.removeVocabularyRow(row.id) } label: { Image(systemName: "xmark") }
+                                .buttonStyle(.plain).foregroundStyle(.secondary).frame(width: 18).help(tr("この行を消す")).accessibilityLabel(tr("この行を消す"))
+                        }
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .frame(minHeight: 70, maxHeight: 280)
+            if let problem = model.vocabularyProblem {
+                Label(problem, systemImage: "exclamationmark.circle.fill").font(.system(size: 11)).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Button(tr("用語を追加")) { model.addVocabularyRow() }
+                Spacer()
+                Button(tr("完了")) { model.commitVocabulary() }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 620)
     }
 }

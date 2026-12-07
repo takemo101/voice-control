@@ -11,13 +11,16 @@ public struct LiveDigester: Sendable {
     public let timeout: TimeInterval
     /// 1 回に渡す、発話の文字数の目安（溜まっていたら、先の分だけ。残りは、次の更新）。
     public let budget: Int
+    /// 語彙（設定 `vocabulary`。F84）：この綴りを、そのまま使わせる。空なら、プロンプトは、そのまま。
+    public let vocabulary: [String]
     private let complete: Complete
 
-    public init(engine: Engine, timeout: TimeInterval = 30, budget: Int = 2800) {
-        self.init(timeout: timeout, budget: budget) { system, user in try await ModelCall.complete(engine: engine, system: system, user: user) }
+    public init(engine: Engine, vocabulary: [String] = [], timeout: TimeInterval = 30, budget: Int = 2800) {
+        self.init(vocabulary: vocabulary, timeout: timeout, budget: budget) { system, user in try await ModelCall.complete(engine: engine, system: system, user: user) }
     }
 
-    public init(timeout: TimeInterval = 30, budget: Int = 2800, complete: @escaping Complete) {
+    public init(vocabulary: [String] = [], timeout: TimeInterval = 30, budget: Int = 2800, complete: @escaping Complete) {
+        self.vocabulary = vocabulary
         self.timeout = timeout
         self.budget = max(200, budget)
         self.complete = complete
@@ -34,7 +37,6 @@ public struct LiveDigester: Sendable {
         case let .failure(why): return .failure(why)
         }
         guard let extracted = LiveDigestGuard.extract(ToolLoopAgent.withoutThinking(output)) else { return .failure(.unreadable) }
-        let text = ([extracted.topic] + extracted.points).joined(separator: "\n")
         var next = state
         let added = extracted.points.filter { !(state.digest?.points.contains($0) ?? false) }
         next.digest = LiveDigest(topic: extracted.topic, points: extracted.points, updatedAt: now)
@@ -62,6 +64,7 @@ public struct LiveDigester: Sendable {
     /// 言語モデルへの 1 回の呼び出し（時間の上限つき）。失敗は、要約の失敗の種類に直す。
     private func ask(system: String, user: String) async -> Result<String, SummaryFailure> {
         let complete = self.complete
+        let system = VocabularyPrompt.appended(to: system, words: vocabulary)
         return await ModelCall.attempt(timeout: timeout) { try await complete(system, user) }
     }
 }

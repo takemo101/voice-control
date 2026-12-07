@@ -49,7 +49,7 @@
   <div class="orbs" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="pill"><i aria-hidden="true"></i><b>試作版</b><span>v0.7.3</span><span>macOS 26 以降 / Apple シリコン</span></p>
+      <p class="pill"><i aria-hidden="true"></i><b>試作版</b><span>v0.7.4</span><span>macOS 26 以降 / Apple シリコン</span></p>
       <h1><span class="line"><span class="nb">押しながら</span><span class="nb">話すと、</span></span><span class="line"><em class="hl">Mac が動く。</em></span></h1>
       <p class="lead"><strong>voice-control</strong>（コマンド名は <code>vc</code>）は、声や文章で頼むと Mac を操作してくれる、メニューバーのアプリです。質問には会話で答え、会議や動画の音は、文字にして、まとめます。音声認識も AI も初期設定では Mac の中だけで動くので、<strong>話した内容は外に出ません。</strong></p>
       <p class="lead sub">実行してよいコマンドは、AI ではなく<strong>許可リスト</strong>で決めます。</p>
@@ -495,6 +495,8 @@ Open the app the user names with: open -a "&lt;exact app name&gt;". Reply: done:
       <details class="reveal"><summary>会議の文字起こしを使うには？</summary><div class="body"><p>設定 &gt; キー の「音声入力（会議）」にショートカットを決め、押すたびに開始・停止します（画面収録の許可が要ります）。相手の音声が文字になり、自分のマイクも並べたいときは、設定 &gt; 音声入力（会議）でオンにします（ヘッドホン推奨）。要約は、パネルの「要約」の面です。</p></div></details>
       <details class="reveal"><summary>「いまの話」は、何が送られますか？</summary><div class="body"><p>設定 &gt; 音声入力（会議）の「会議の途中で、いまの話を出す」をオンにしたときだけ動きます（初期設定はオフ）。数件の発話がたまるか 1 分たつたびに、<strong>前回の結果と新しい発話</strong>が、設定 &gt; モデル の「スキルを実行するモデル」へ送られます（初期設定は Mac の中の Apple のモデル。同じ LAN のサーバーを選んでいる場合は、その場所へ送られます）。クラウドへは送りません。</p></div></details>
       <details class="reveal"><summary>「えーと」などを消すには、どうしますか？</summary><div class="body"><p>設定の「音声入力（マイク）」で「つなぎ言葉を消す」をオンにします。消す言葉は、同じ画面で足し引きできます（声で入力するときだけ働きます）。</p></div></details>
+      <details class="reveal"><summary>名前や英単語を、正しく書かせるには？</summary><div class="body"><p>設定の「音声入力（マイク）」の「語彙」で、「編集…」を押し、行ごとに「正しい綴り」（GitButler）と、任意の「聞き間違い」（ギットバトラー）を登録します。聞き間違いは、文字列の一致で、必ず正しい綴りに直します（会議の文字にも効きます）。正しい綴りは、整理・要約のときに、言語モデルへ渡します（効き目は、モデルによります）。</p></div></details>
+      <details class="reveal"><summary>貼り付けずに、コピーだけにできますか？</summary><div class="body"><p>設定の「音声入力（マイク）」の「貼り付け方」で、「コピーだけ」を選べます（アクセシビリティの許可が要りません）。「貼って、文字を残す」も選べます。残した・コピーした文字は、クリップボードの履歴アプリにも記録されます。</p></div></details>
       <details class="reveal"><summary>撮った画面は、どこに保存されますか？</summary><div class="body"><p><code>~/.voice-control/shot</code> に 1 枚だけ置きます（自分だけが読めます）。3 分で使えなくなり、終了すると消えます。「パスをコピー」「Finder」を押したときだけ、<code>~/Pictures/voice-control</code> に保存します。画像は、Mac の中のモデルにだけ渡します。</p></div></details>
       <details class="reveal"><summary>画像の文字だけが欲しいときは？</summary><div class="body"><p>撮ったあとのパネルで<strong>「文字起こし」</strong>を押すと、macOS の文字認識で読み取って、そのまま出します。AI を通さないので、写し間違いがありません（最初の 1 回だけ、準備に 30 秒ほどかかります）。</p></div></details>
       <details class="reveal"><summary>途中でやめたいときは？</summary><div class="body"><p><span class="kbd">Esc</span> で、録音・認識・実行中のコマンドを取り消せます。会話では、送信ボタンが<strong>停止</strong>になり、押すと、いまの質問と順番待ちを止めます。「止めて」と話しても止まります。アプリの削除は、<code>just uninstall</code>（またはゴミ箱へ）です。</p></div></details>

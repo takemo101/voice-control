@@ -28,7 +28,7 @@ import VCSkill
     }
     private func controller(_ gate: Gate, lines provider: @escaping () -> [LiveLine]) -> LiveDigestController {
         let controller = LiveDigestController()
-        controller.makeDigester = { _ in LiveDigester(timeout: 5, budget: 2800) { _, _ in try await gate.complete() } }
+        controller.makeDigester = { _, _ in LiveDigester(timeout: 5, budget: 2800) { _, _ in try await gate.complete() } }
         controller.configure(enabled: true, engine: .apple, lines: provider)
         return controller
     }

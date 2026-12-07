@@ -48,6 +48,22 @@ struct SettingsPreviewCommand: Command {
             print(file.path)
             return
         }
+        // 語彙の編集シート（F84）を、見本の行で描く：`--vocabulary-sheet [--vocabulary-problem]`（見た目の確認用。設定は、保存しない）
+        if arguments.flag("--vocabulary-sheet") {
+            let model = SettingsModel()
+            model.previewVocabulary(rows: [VocabularyRow(term: "GitButler", forms: "ギットバトラー、ゲットバトラー"), VocabularyRow(term: "Claude Code", forms: "クロードコード"), VocabularyRow(term: "mikan", forms: ""), VocabularyRow()],
+                                    problem: arguments.flag("--vocabulary-problem") ? "「あ」：1 文字の語は、使えません（ふつうの語の一部を、巻き込むため）" : nil)
+            let view = VocabularySheet(model: model).background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, .dark)
+            let hosting = NSHostingView(rootView: view)
+            hosting.frame = NSRect(origin: .zero, size: hosting.fittingSize)
+            hosting.layoutSubtreeIfNeeded()
+            guard let rep = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) else { fail("描けません（語彙のシート）") }
+            hosting.cacheDisplay(in: hosting.bounds, to: rep)
+            let file = URL(fileURLWithPath: directory).appendingPathComponent("vocabulary-sheet.png")
+            try rep.representation(using: .png, properties: [:])?.write(to: file)
+            print(file.path)
+            return
+        }
         let late = arguments.flag("--chat-late")
         let scrolledUp = arguments.flag("--chat-up")
         if arguments.flag("--chat") || late {

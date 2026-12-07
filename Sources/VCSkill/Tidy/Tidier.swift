@@ -24,16 +24,22 @@ public struct Tidier: Sendable {
     public let instructions: String
     /// 時間の上限（秒）。
     public let timeout: TimeInterval
+    /// 語彙（設定 `vocabulary`。F84）：この綴りを、そのまま使わせる。空なら、プロンプトは、そのまま。
+    public let vocabulary: [String]
 
-    public init(engine: Engine, instructionsSetting: String?, timeout: TimeInterval = 10) {
+    public init(engine: Engine, instructionsSetting: String?, vocabulary: [String] = [], timeout: TimeInterval = 10) {
         self.engine = engine
+        self.vocabulary = vocabulary
         self.instructions = TidyPrompt.instructions(setting: instructionsSetting)
         self.timeout = timeout
     }
 
+    /// モデルへ渡す指示（固定の約束＋利用者の整え方＋語彙）。
+    var systemPrompt: String { VocabularyPrompt.appended(to: TidyPrompt.system(instructions: instructions), words: vocabulary) }
+
     public func tidy(_ text: String) async -> TidyResult {
         guard text.trimmingCharacters(in: .whitespacesAndNewlines).count >= TidyGuard.minimumLength else { return .kept(text, reason: nil) }
-        let system = TidyPrompt.system(instructions: instructions), user = TidyPrompt.user(text: text)
+        let system = systemPrompt, user = TidyPrompt.user(text: text)
         let output: String
         let engine = self.engine
         do { output = try await ModelCall.withTimeout(timeout) { try await ModelCall.complete(engine: engine, system: system, user: user) } }

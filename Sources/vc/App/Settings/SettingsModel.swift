@@ -69,6 +69,10 @@ enum DownloadState: Equatable {
     @Published private(set) var engineDraft = EngineDraft(settings: Settings())
     @Published private(set) var downloads: [String: DownloadState] = [:]
     @Published var fillersText = ""
+    /// 語彙（F84）の編集シート：行（正しい綴りと、聞き間違い）・開いているか・保存できなかった理由（問題があれば、閉じない）。
+    @Published var vocabularyRows: [VocabularyRow] = []
+    @Published var vocabularySheet = false
+    @Published private(set) var vocabularyProblem: String?
     /// 指示（整理の整え方・要約のまとめ方）の編集中の文字（設定になければ、既定を、出す）。
     @Published var instructionTexts: [InstructionKind: String] = [:]
     /// 文字起こしで選べるアプリ（「一覧を読む」で、はじめて読む：画面収録の許可の確認が、出うる）と、読めなかった理由。
@@ -593,6 +597,40 @@ enum DownloadState: Equatable {
 
     func clearMeetingFolder() { update(restart: false) { $0.meetingFolder = nil } }
 
+    /// 語彙の編集シートを開く（いまの設定から、行を作る。1 件もなければ、空の行を 1 つ）。
+    func openVocabulary() {
+        vocabularyRows = Vocabulary.entries(setting: settings.vocabulary).map { VocabularyRow(term: $0.term, forms: $0.soundsLike.joined(separator: "、")) }
+        if vocabularyRows.isEmpty { vocabularyRows = [VocabularyRow()] }
+        vocabularyProblem = nil
+        vocabularySheet = true
+    }
+
+    /// 見た目の確認用（`vc settings-preview --vocabulary-sheet`）：見本の行と、問題の表示。
+    func previewVocabulary(rows: [VocabularyRow], problem: String?) { vocabularyRows = rows; vocabularyProblem = problem }
+
+    func addVocabularyRow() { vocabularyRows.append(VocabularyRow()) }
+
+    func removeVocabularyRow(_ id: UUID) {
+        vocabularyRows.removeAll { $0.id == id }
+        if vocabularyRows.isEmpty { vocabularyRows = [VocabularyRow()] }
+    }
+
+    /// 「完了」：検査して、保存し、閉じる。**問題があれば、保存せず、閉じずに、理由を出す**。読むのは、使うとき：再起動は、要らない。
+    func commitVocabulary() {
+        let rows = vocabularyRows.map { VocabularyEntry(term: $0.term, soundsLike: Vocabulary.forms(from: $0.forms)) }
+        let checked = Vocabulary.validate(rows)
+        if let problem = checked.problem {
+            vocabularyProblem = problem.term.isEmpty ? "\(problem.issue)" : "「\(problem.term.prefix(30))」：\(problem.issue)"
+            return
+        }
+        vocabularyProblem = nil
+        update(restart: false) { $0.vocabulary = checked.entries.isEmpty ? nil : checked.entries }
+        vocabularySheet = false
+    }
+
+    /// 貼り付け方（F85）を、決める（入力のたびに読む設定：再起動は、要らない）。
+    func setPasteMode(_ mode: PasteMode) { update(restart: false) { $0.pasteMode = mode == .paste ? nil : mode.rawValue } }
+
     func resetFillers() {
         update { $0.fillers = nil }
         fillersText = ""
@@ -605,4 +643,11 @@ enum DownloadState: Equatable {
     func setSkill(_ name: String, enabled: Bool) {
         update(restart: false) { $0.setEnabled(name, enabled) }   // スキルは、発話のたびに読み直す：再起動は要らない
     }
+}
+
+/// 語彙の編集シートの 1 行（編集中の文字）。
+struct VocabularyRow: Identifiable, Equatable {
+    let id = UUID()
+    var term = ""
+    var forms = ""
 }

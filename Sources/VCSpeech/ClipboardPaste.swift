@@ -96,6 +96,8 @@ import VCCore
         case inserted
         /// 貼り付け先が、受け取らなかった。`keptOnClipboard`：文字を、クリップボードに残したか（待つ間に、ほかのアプリが書き換えていたら、残せない）。
         case notReceived(keptOnClipboard: Bool)
+        /// 貼らずに、クリップボードへ、コピーした（`PasteMode.copy`）。
+        case copiedOnly
     }
 
     private static let tick: TimeInterval = 0.03
@@ -129,10 +131,15 @@ import VCCore
     }
 
     /// 前面のアプリへ、文字を入れる。許可がなければ、クリップボードに触らずに、投げる。
+    /// `mode`（SPEC F85）：`paste`＝貼って、元のクリップボードへ戻す／`keep`＝貼ったあとも、入れた文字を、クリップボードに残す／`copy`＝**貼らずに、コピーするだけ**（許可は、要らない）。
     @discardableResult
-    public func insert(_ text: String) async throws -> Outcome {
-        guard trusted() else { throw Failure.notTrusted }
+    public func insert(_ text: String, mode: PasteMode = .paste) async throws -> Outcome {
         guard !text.isEmpty else { return .inserted }
+        if mode == .copy {
+            pasteboard.writePlain(text: text)
+            return .copiedOnly
+        }
+        guard trusted() else { throw Failure.notTrusted }
         let original = pasteboard.snapshot()
         pasteboard.writeTransient(text: text)
         let ours = pasteboard.changeCount
@@ -148,7 +155,9 @@ import VCCore
             return .notReceived(keptOnClipboard: intact)
         }
         await wait(settleDelay)
-        if pasteboard.changeCount == ours { pasteboard.restore(original) }
+        if pasteboard.changeCount == ours {
+            if mode == .keep { pasteboard.writePlain(text: text) } else { pasteboard.restore(original) }   // `keep`：履歴アプリに記録される形で、残す
+        }
         return .inserted
     }
 

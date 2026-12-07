@@ -23,15 +23,18 @@ public struct Summarizer: Sendable {
     public let timeout: TimeInterval
     /// 途中の要約を、まとめる回数の上限。
     public let maxRounds = 3
+    /// 語彙（設定 `vocabulary`。F84）：要約で、この綴りを、そのまま使わせる。空なら、プロンプトは、そのまま。
+    public let vocabulary: [String]
     private let complete: Complete
 
-    public init(engine: Engine, instructionsSetting: String?, chunkBudget: Int = 2800, timeout: TimeInterval = 60) {
-        self.init(instructionsSetting: instructionsSetting, chunkBudget: chunkBudget, timeout: timeout) { system, user in
+    public init(engine: Engine, instructionsSetting: String?, vocabulary: [String] = [], chunkBudget: Int = 2800, timeout: TimeInterval = 60) {
+        self.init(instructionsSetting: instructionsSetting, vocabulary: vocabulary, chunkBudget: chunkBudget, timeout: timeout) { system, user in
             try await ModelCall.complete(engine: engine, system: system, user: user)
         }
     }
 
-    public init(instructionsSetting: String?, chunkBudget: Int = 2800, timeout: TimeInterval = 60, complete: @escaping Complete) {
+    public init(instructionsSetting: String?, vocabulary: [String] = [], chunkBudget: Int = 2800, timeout: TimeInterval = 60, complete: @escaping Complete) {
+        self.vocabulary = vocabulary
         self.instructions = SummaryPrompt.instructions(setting: instructionsSetting)
         self.chunkBudget = max(200, chunkBudget)
         self.timeout = timeout
@@ -114,7 +117,7 @@ public struct Summarizer: Sendable {
     }
 
     private func call(system: String, user: String) async -> Step {
-        switch await ask(system: system, user: user) {
+        switch await ask(system: VocabularyPrompt.appended(to: system, words: vocabulary), user: user) {   // 語彙は、要約の呼び出しだけに（行番号を選ぶ呼び出しには、要らない）
         case let .success(output): return Self.decide(output: output)
         case let .failure(why): return .failed(why)
         }

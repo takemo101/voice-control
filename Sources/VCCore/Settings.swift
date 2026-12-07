@@ -39,12 +39,28 @@ import Foundation
 /// - `tidy`・`tidyInstructions`：**整理モード**（認識した文字を、言語モデルで整えて、入力する。F79）。`tidy`：オンか（なければ、オフ）。`tidyInstructions`：整え方の指示（なければ、既定。解釈は VCSkill）。
 /// - `removeFillers`：音声入力で、つなぎ言葉（「えーと」など）を消すか。なければ、消さない。
 /// - `fillers`：消すつなぎ言葉の辞書（利用者が足し引きする）。なければ、既定の辞書（解釈は Speech 層）。
+/// - `vocabulary`：**語彙**（F84）。名前・用語の一覧：`term`（正しい綴り）と、任意の `soundsLike`（聞き間違い：認識が、書きがちな形）。`soundsLike` は、`term` に置き換わる。`term` は、整理・要約のプロンプトに渡る。なければ、なし。解釈は Speech 層。
+/// - `pasteMode`：**貼り付け方**（F85）。`paste`（既定）・`keep`（貼ったあと、文字をクリップボードに残す）・`copy`（貼らず、コピーするだけ）。解釈は Speech 層。
 /// - `multiStep`：1 つの依頼を、複数のステップに分けて実行するか。なければ、分ける（設定ウィンドウ > モデル で、1 依頼 = 1 スキル）。
 /// - `engine`：スキルを実行するモデル（`apple`・`ollama:<モデル>`・`openai:<モデル>@<ポート>`・LAN は `openai:<モデル>@<ホスト>:<ポート>`。解釈は Skill 層）。なければ、Apple。
 /// - `engineRests`：エンジンの種類（`ollama`・`openai`）ごとの、**最後に使った入力**（`<モデル>@<場所>` の、`<モデル>@…` の部分）。種類を切り替えても、それぞれの設定が、残る。使うのは、`engine` だけ。
 /// - `engineApproved`：LAN のサーバー（`ホスト:ポート`）へ、**音声・画面の内容を送ることを、利用者が許可した場所**（設定ウィンドウ > モデル）。`engine` の場所と違えば、使わない。
 /// - **APIキーは、ここに置かない**（`EngineKeyStore`：自分だけが読める別のファイル）。
 /// - `trustedProjects`：プロジェクトのスキル（`<ルート>/.voice-control/skills`）を読み込んでよいと、利用者が確認したプロジェクトのルート。**既定は、どれも信頼しない**。
+/// 語彙の 1 件（SPEC F84）：`term`＝正しい綴り・`soundsLike`＝聞き間違い（認識が書きがちな形。`term` に置き換える）。
+public struct VocabularyEntry: Codable, Sendable, Equatable {
+    public var term: String
+    public var soundsLike: [String]
+
+    public init(term: String, soundsLike: [String] = []) { self.term = term; self.soundsLike = soundsLike }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        term = try c.decode(String.self, forKey: .term)
+        soundsLike = try c.decodeIfPresent([String].self, forKey: .soundsLike) ?? []
+    }
+}
+
 public struct Settings: Codable, Sendable, Equatable {
     public var disabledSkills: [String] = []
     public var hotkey: String?
@@ -91,6 +107,8 @@ public struct Settings: Codable, Sendable, Equatable {
     public var removeFillers: Bool?
     public var multiStep: Bool?
     public var fillers: [String]?
+    public var vocabulary: [VocabularyEntry]?
+    public var pasteMode: String?
     public var engine: String?
     public var engineApproved: String?
     public var engineRests: [String: String]?
@@ -146,6 +164,8 @@ public struct Settings: Codable, Sendable, Equatable {
         removeFillers = try c.decodeIfPresent(Bool.self, forKey: .removeFillers)
         multiStep = try c.decodeIfPresent(Bool.self, forKey: .multiStep)
         fillers = try c.decodeIfPresent([String].self, forKey: .fillers)
+        vocabulary = try c.decodeIfPresent([VocabularyEntry].self, forKey: .vocabulary)
+        pasteMode = try c.decodeIfPresent(String.self, forKey: .pasteMode)
         engine = try c.decodeIfPresent(String.self, forKey: .engine)
         engineApproved = try c.decodeIfPresent(String.self, forKey: .engineApproved)
         engineRests = try c.decodeIfPresent([String: String].self, forKey: .engineRests)

@@ -20,7 +20,9 @@ import VCSkill
 
     private var engine: Engine = .apple
     /// 言語モデルの呼び出し役を、作る口（テストで、台本の偽物に、替える）。
-    var makeDigester: (Engine) -> LiveDigester = { LiveDigester(engine: $0) }
+    /// 語彙（F84）：更新の指示に足す綴り。**更新のたびに、いまの値を渡す**（会議の途中で、設定が変わっても、次の更新から効く）。
+    var vocabulary: [String] = []
+    var makeDigester: (Engine, [String]) -> LiveDigester = { LiveDigester(engine: $0, vocabulary: $1) }
     /// 確定した発話を、渡してもらう口（`TranscriptSession` が、記録から作る）。
     private var lines: () -> [LiveLine] = { [] }
     /// 動いている更新と、その持ち主の印。**終わるとき、自分の印を、確かめてから、片付ける**（`reset`・オフの直後に始めた、新しい更新を、古い更新が、消さない）。
@@ -117,7 +119,7 @@ import VCSkill
 
     /// 更新を始める：**最初の 1 回は、必ず、更新する**（時機は、呼ぶ側が、決めた：60 秒たっていれば、1 件でも）。そのあと、渡す発話が、なくなる（`caughtUp`：残りが、更新の時機に満たなくなる・`empty`：全部）まで、1 回ずつ、更新する。
     private func run(until goal: Goal) {
-        let digester = makeDigester(engine)
+        let digester = makeDigester(engine, vocabulary)
         let id = UUID()
         runID = id
         status = .updating
