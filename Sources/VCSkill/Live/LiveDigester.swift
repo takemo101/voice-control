@@ -37,7 +37,6 @@ public struct LiveDigester: Sendable {
         case let .failure(why): return .failure(why)
         }
         guard let extracted = LiveDigestGuard.extract(ToolLoopAgent.withoutThinking(output)) else { return .failure(.unreadable) }
-        let text = ([extracted.topic] + extracted.points).joined(separator: "\n")
         var next = state
         let added = extracted.points.filter { !(state.digest?.points.contains($0) ?? false) }
         next.digest = LiveDigest(topic: extracted.topic, points: extracted.points, updatedAt: now)
