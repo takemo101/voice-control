@@ -90,6 +90,10 @@ struct ModelsPage: View {
                 RowDivider()
                 ModelRow(model: model, id: entry.id, title: entry.name, detail: tr("音声認識（任意）"), spec: entry.spec, deletable: true)
             }
+            ForEach(SynthModelCatalog.all, id: \.id) { entry in
+                RowDivider()
+                ModelRow(model: model, id: entry.id, title: entry.name, detail: tr("読み上げ（任意）"), spec: entry.spec, deletable: true)
+            }
         }
     }
 }

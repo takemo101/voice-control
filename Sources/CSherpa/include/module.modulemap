@@ -1,0 +1,5 @@
+// sherpa-onnx（読み上げの推論の実行環境。SPEC F86）の C のヘッダ。本物のヘッダは、scripts/build-native.sh が、build/native/sherpa/include に作る。
+module CSherpa {
+    header "../../../build/native/sherpa/include/sherpa-onnx/c-api/c-api.h"
+    export *
+}

@@ -73,7 +73,7 @@ scripts/
   uninstall.sh         入れたアプリ・コマンドのリンク・モデルのリンクを取り除く
   reset-permissions.sh このアプリの許可を取り消す
   test.sh              単体テスト（Swift Testing のマクロプラグインのパスを渡す）
-  build-native.sh      音声認識の実行環境 transcribe.cpp を、固定した commit から、静的ライブラリにビルドする
+  build-native.sh      音声認識の実行環境 transcribe.cpp と、読み上げの実行環境 sherpa-onnx（onnxruntime 入り）を、固定した commit から、静的ライブラリにビルドする
   eval-skills.py       スキルの選択・実行の測定（corpus/skills.tsv）
   check-l10n.py        英語の翻訳の抜け・重複・包まれていない日本語の文字列を調べる（`just l10n`。CI も実行）
   update-adapters.sh   ACP アダプター（claude・codex）の版を上げる（adapters/<名前>/ の package.json・package-lock.json を作り直す）

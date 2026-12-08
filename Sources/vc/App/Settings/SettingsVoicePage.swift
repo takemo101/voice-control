@@ -30,16 +30,50 @@ struct VoicePage: View {
         Card(tr("読み上げ"), info: tr("確認の問いかけは、いつも読み上げます。より自然な声は、システム設定 > アクセシビリティ > 読み上げコンテンツ で入れられます。")) {
             SwitchRow(model: model, title: tr("実行の結果・会話の答えを、声で読み上げる"), detail: tr("会話の答えを、全文、読みます"), info: tr("会話の答えは、全文を読みます。止めるには、Esc・トリガーを押す・メニューバーの「読み上げを止める」"), value: model.settings.speakResults ?? false) { $0.speakResults = $1 }
             RowDivider()
-            Row(tr("声"), detail: tr("自動：入っている日本語の声のうち、品質が最も高いもの")) {
-                HStack {
-                    Picker("", selection: Binding(get: { model.settings.voice ?? "" }, set: { value in model.update { $0.voice = value.isEmpty ? nil : value } })) {
-                        Text(tr("自動")).tag("")
-                        ForEach(SpeechVoice.installed(language: model.sttLanguage.resolved).sorted { ($0.quality, $1.identifier) > ($1.quality, $0.identifier) }, id: \.identifier) { Text($0.name).tag($0.identifier) }
+            Row(tr("声の出どころ"), detail: tr("Mac の声か、取り込んだモデルか"), info: tr("「取り込んだモデル」（Supertonic 3）は、この Mac の中で声を作ります（文字は、外へ出ません）。取得は約 140 MB で、取得のときだけ通信します。読み込むと、メモリを約 330 MB 使い、使わなくなって 1 分で手放します。読めなかったときは、Mac の声で読みます。モデルの重みは、BigScience OpenRAIL-M で、用途に制限があります（THIRD_PARTY_NOTICES.md）。")) {
+                Picker("", selection: Binding(get: { model.settings.ttsModel ?? "" }, set: { model.setTTSModel($0) })) {
+                    Text(tr("Mac の声")).tag("")
+                    ForEach(SynthModelCatalog.all, id: \.id) { entry in Text(entry.name + (model.isInstalled(entry.spec) ? "" : tr("（未取得）"))).tag(entry.id) }
+                }
+                .labelsHidden().frame(width: 190)
+            }
+            ForEach(SynthModelCatalog.all, id: \.id) { entry in
+                RowDivider()
+                ModelRow(model: model, id: entry.id, title: entry.name, detail: tr("読み上げ（任意）"), spec: entry.spec, deletable: true)
+            }
+            RowDivider()
+            if let synth = model.settings.selectedSynthModel {
+                Row(tr("声"), detail: tr("取り込んだモデルの声")) {
+                    HStack {
+                        Picker("", selection: Binding(get: { model.settings.synthVoice(in: synth) }, set: { model.setTTSVoice($0) })) {
+                            ForEach(0..<synth.voiceCount, id: \.self) { Text(tr("声 \($0 + 1)")).tag($0) }
+                        }
+                        .labelsHidden().frame(width: 150)
+                        Button { speakSample() } label: { Image(systemName: "speaker.wave.2.fill") }.help(tr("試しに読む"))
                     }
-                    .labelsHidden().frame(width: 150)
-                    Button { say(tr("声の確認です。こんにちは。")) } label: { Image(systemName: "speaker.wave.2.fill") }.help(tr("試しに読む"))
+                }
+                if let failure = SaySpeaker.shared.synthFailure {
+                    Label(tr("直近の読み上げで、取り込んだモデルが使えませんでした（Mac の声で読みました）：\(failure)"), systemImage: "exclamationmark.triangle.fill")
+                        .font(.system(size: 11)).foregroundStyle(Brand.warn).padding(.horizontal, 14).padding(.bottom, 8).fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                Row(tr("声"), detail: tr("自動：入っている日本語の声のうち、品質が最も高いもの")) {
+                    HStack {
+                        Picker("", selection: Binding(get: { model.settings.voice ?? "" }, set: { value in model.update { $0.voice = value.isEmpty ? nil : value } })) {
+                            Text(tr("自動")).tag("")
+                            ForEach(SpeechVoice.installed(language: model.sttLanguage.resolved).sorted { ($0.quality, $1.identifier) > ($1.quality, $0.identifier) }, id: \.identifier) { Text($0.name).tag($0.identifier) }
+                        }
+                        .labelsHidden().frame(width: 150)
+                        Button { speakSample() } label: { Image(systemName: "speaker.wave.2.fill") }.help(tr("試しに読む"))
+                    }
                 }
             }
         }
+    }
+
+    /// 試しに読む：いまの設定（Mac の声か、取り込んだモデルか）で。
+    private func speakSample() {
+        SaySpeaker.shared.configure(settings: model.settings)
+        say(tr("声の確認です。こんにちは。"))
     }
 }
