@@ -404,6 +404,21 @@ enum DownloadState: Equatable {
         update { $0.stt = id == "apple" ? nil : id }
     }
 
+    /// 読み上げの声の出どころ（F86）：`""`＝Mac の声／モデルの名前（取得済みのものだけ）。すぐ使う（読み上げは、そのつど、設定を見る）。
+    func setTTSModel(_ id: String) {
+        if !id.isEmpty, let model = SynthModelCatalog.model(id: id), !model.isInstalled {
+            downloads[id] = .failed(tr("先に、取得してください"))
+            return
+        }
+        update(restart: false) { $0.ttsModel = id.isEmpty ? nil : id }
+        SaySpeaker.shared.configure(settings: settings)
+    }
+
+    func setTTSVoice(_ number: Int) {
+        update(restart: false) { $0.ttsVoice = number == 0 ? nil : number }
+        SaySpeaker.shared.configure(settings: settings)
+    }
+
     func isInstalled(_ spec: ModelSpec) -> Bool { ModelStore.isInstalled(spec, in: ModelStore.defaultDirectory(for: spec)) }
 
     func download(id: String, spec: ModelSpec) {
@@ -427,6 +442,7 @@ enum DownloadState: Equatable {
     func deleteSpeechModel(id: String, spec: ModelSpec) {
         do { try FileManager.default.removeItem(at: ModelStore.defaultDirectory(for: spec)) } catch { downloads[id] = .failed(tr("消せませんでした: \(error.localizedDescription)")) }
         if settings.stt == id { update { $0.stt = nil } }
+        if settings.ttsModel == id { update(restart: false) { $0.ttsModel = nil; $0.ttsVoice = nil }; SaySpeaker.shared.configure(settings: settings) }   // 読み上げのモデル（F86）を消したら、Mac の声へ戻す
         revision += 1
     }
 

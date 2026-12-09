@@ -25,6 +25,7 @@ on:
       - "Package.swift"
       - "scripts/build-native.sh"
       - "Sources/CTranscribe/**"
+      - "Sources/CSherpa/**"
       - "THIRD_PARTY_NOTICES.md"
       - "Sources/vc/Version.swift"
       - "LICENSE"
@@ -66,13 +67,13 @@ jobs:
           xcodebuild -version
           swift --version
 
-      - name: Cache the native build (transcribe.cpp)
+      - name: Cache the native build (transcribe.cpp, sherpa-onnx)
         uses: actions/cache@v4
         with:
           path: build/native
           key: native-${{ runner.os }}-${{ hashFiles('scripts/build-native.sh') }}
 
-      - name: Build the native library (transcribe.cpp)
+      - name: Build the native libraries (transcribe.cpp, sherpa-onnx)
         run: ./scripts/build-native.sh
 
       - name: Check translations

@@ -41,6 +41,7 @@ import Foundation
 /// - `fillers`：消すつなぎ言葉の辞書（利用者が足し引きする）。なければ、既定の辞書（解釈は Speech 層）。
 /// - `vocabulary`：**語彙**（F84）。名前・用語の一覧：`term`（正しい綴り）と、任意の `soundsLike`（聞き間違い：認識が、書きがちな形）。`soundsLike` は、`term` に置き換わる。`term` は、整理・要約のプロンプトに渡る。なければ、なし。解釈は Speech 層。
 /// - `pasteMode`：**貼り付け方**（F85）。`paste`（既定）・`keep`（貼ったあと、文字をクリップボードに残す）・`copy`（貼らず、コピーするだけ）。解釈は Speech 層。
+/// - `ttsModel`・`ttsVoice`：**読み上げのモデル**（F86）。`ttsModel`：取り込んだモデルの名前（`supertonic-3`）。なければ、Mac の声（`voice`）。`ttsVoice`：モデルの声の番号（0 から）。解釈は Speech 層。
 /// - `multiStep`：1 つの依頼を、複数のステップに分けて実行するか。なければ、分ける（設定ウィンドウ > モデル で、1 依頼 = 1 スキル）。
 /// - `engine`：スキルを実行するモデル（`apple`・`ollama:<モデル>`・`openai:<モデル>@<ポート>`・LAN は `openai:<モデル>@<ホスト>:<ポート>`。解釈は Skill 層）。なければ、Apple。
 /// - `engineRests`：エンジンの種類（`ollama`・`openai`）ごとの、**最後に使った入力**（`<モデル>@<場所>` の、`<モデル>@…` の部分）。種類を切り替えても、それぞれの設定が、残る。使うのは、`engine` だけ。
@@ -109,6 +110,8 @@ public struct Settings: Codable, Sendable, Equatable {
     public var fillers: [String]?
     public var vocabulary: [VocabularyEntry]?
     public var pasteMode: String?
+    public var ttsModel: String?
+    public var ttsVoice: Int?
     public var engine: String?
     public var engineApproved: String?
     public var engineRests: [String: String]?
@@ -166,6 +169,8 @@ public struct Settings: Codable, Sendable, Equatable {
         fillers = try c.decodeIfPresent([String].self, forKey: .fillers)
         vocabulary = try c.decodeIfPresent([VocabularyEntry].self, forKey: .vocabulary)
         pasteMode = try c.decodeIfPresent(String.self, forKey: .pasteMode)
+        ttsModel = try c.decodeIfPresent(String.self, forKey: .ttsModel)
+        ttsVoice = try c.decodeIfPresent(Int.self, forKey: .ttsVoice)
         engine = try c.decodeIfPresent(String.self, forKey: .engine)
         engineApproved = try c.decodeIfPresent(String.self, forKey: .engineApproved)
         engineRests = try c.decodeIfPresent([String: String].self, forKey: .engineRests)

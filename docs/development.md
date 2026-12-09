@@ -48,6 +48,7 @@ macOS 26 以降・Apple silicon・Swift 6.2 以降（Xcode または Command Lin
 | `vc summary <会議の.txt> [--focus <テーマ>]` / `vc eval-summary corpus/summary` | 会議の要約（F82）の、1 件の確認と、作り物の会議 5 件での当たり率（`# expect:` の条件）。長い会議の分け方・テーマの絞り込みも通る |
 | `vc menu-preview [--state listening\|starting\|stopped] [--submenu]` | メニューバーのメニューを、自作の状態で開いて見せる（見た目の確認。画面には、メニューバーの項目が、一時的に出る。撮るときは、メニューのウィンドウだけを、ウィンドウ番号で撮る）。直近の入力は、作り物の文 |
 | `vc live <会議の.txt> [--batch N]` / `vc eval-live corpus/live` | いまの話（F83）：会議の文字を、10 秒おきに N 件（既定 5）ずつ渡して、途中結果を作る／作り物の会議 5 件で、最後の途中結果が、`# must`（各話題の要点）・`# now`（いまの話題）・`# mustnot`（差し込まれた語が、題に出ない）を満たすかを数える。**使ったエンジンが、結果に出る**。Apple で測るときは、空の `VC_HOME` に `{"engine":"apple"}` |
+| `vc tts --download` / `vc tts <文> [--voice N] [--out file.wav]` / `vc tts <文> --play [--stop-after 秒]` | 取り込んだ読み上げのモデル（F86）：取得（設定ウィンドウの「取得」と同じ経路）／生成の速さ・声の数・WAV への書き出し／`SaySpeaker` の経路で鳴らす（読めなければ、Mac の声に読み直す）・止まるまでの時間。**文は、画面にだけ出す**。合成した WAV を `vc transcribe` に通すと、文が戻るか確かめられる |
 | `vc capture-probe` | 画面収録の許可・取り込める音・音量を、短く確かめる（実機。許可が要る。自分で鳴らした音で試す） |
 | `vc transcript-preview [--say <文>] [--seconds N] [--demo [--summary] [--hud] [--live\|--live-open]]` | 会議の文字起こしの画面を、実際の経路（ショートカットと同じ）で動かす。`--demo` は、作り物の文を並べて、見た目だけを見る（取り込まない）。`--say` は、`say` で自分の音を鳴らす |
 | `vc eval-route corpus/hybrid.tsv` | 発話を、スキルで実行するか・会話で答えるかに、振り分けられるかの当たり率（会話とスキルを混ぜる機能の土台の測定。`just` には入れていない。取っておいた文 `corpus/hybrid-test.tsv` は、調整に使わない。Tiny-Jev のモデルが要る。実行はしない） |

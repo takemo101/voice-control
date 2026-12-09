@@ -1,10 +1,13 @@
 # 第三者のソフトウェアとモデルの表示
 
-`vc` は、次を、静的ライブラリ（音声認識の推論の実行環境）として含みます。ダウンロードして使う音声認識のモデルは、利用者が `vc model download` で取得したときだけ使います（リポジトリ・配布物には含めません）。
+`vc` は、次を、静的ライブラリ（音声認識・読み上げの推論の実行環境）として含みます。ダウンロードして使う音声認識のモデルは、利用者が `vc model download` で取得したときだけ使います（リポジトリ・配布物には含めません）。
 
 | もの | ライセンス | 入手先・版 |
 |---|---|---|
 | transcribe.cpp（推論の実行環境。ggml・Silero VAD・miniz を含む） | MIT | https://github.com/handy-computer/transcribe.cpp ・ commit `5700f127e38dd53c4735ea23ef743b4b538eacd4`（`scripts/build-native.sh` が、この版を、ビルドして取り込む） |
+| sherpa-onnx（読み上げの推論の実行環境。C の API だけ使う） | **Apache-2.0**（k2-fsa） | https://github.com/k2-fsa/sherpa-onnx ・ commit `38016c6e0622e90bf417c35e8b47e0eb805af417`（v2.0.3）。ライセンスの全文：https://www.apache.org/licenses/LICENSE-2.0 |
+| ONNX Runtime（sherpa-onnx が使う。静的ライブラリ） | MIT（Microsoft） | https://github.com/microsoft/onnxruntime ・ ビルド済みの `onnxruntime-osx-arm64-static_lib-1.28.2.zip`（https://github.com/csukuangfj/onnxruntime-libs ・ SHA-256 `bf6e35dc9440d2899c3d21f52b1045fb99176a6ae822281b7245c5418cc338ab`。sherpa-onnx の cmake が固定） |
+| Supertonic 3（読み上げのモデル。任意の取得） | コード：MIT・**モデルの重み：BigScience OpenRAIL-M**（Supertone Inc.） | https://huggingface.co/Supertone/supertonic-3 ・ int8 に変換した版 `csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11`（commit `cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4`。ファイルごとの SHA-256 は、`Sources/VCSpeech/SpeechSynthesis/SynthModelCatalog.swift`） |
 | Whisper large-v3-turbo（音声認識のモデル。任意の取得） | MIT（OpenAI） | `handy-computer/whisper-large-v3-turbo-gguf`（GGUF〔Q8_0〕へ変換したもの）・版は `Sources/VCSpeech/SpeechModelCatalog.swift` に固定 |
 | BeautifulMermaid（Mermaid の図を描く。Swift。`vc` の Markdown の表示） | MIT（Craft Docs） | https://github.com/lukilabs/beautiful-mermaid-swift ・ 版 `1.0.4`（revision `6a23a29e91af8f5b3e9fc09945332ca193bd69ec`。`Package.swift`・`Package.resolved` で固定） |
 | elk-swift（BeautifulMermaid の配置エンジン。Eclipse Layout Kernel の Swift への移植） | **EPL-2.0**（Eclipse Public License v2.0） | https://github.com/lukilabs/elk-swift ・ 版 `1.0.2`（revision `32f8042e3509a4819f00ff9cd46e829ec2b26da0`。`Package.resolved` で固定）。**ソースは、この URL で、入手できる**（本体は、変更せずに、そのまま使っている） |
@@ -472,3 +475,39 @@ version(s), and exceptions or additional permissions here}."
 - `@agentclientprotocol/claude-agent-acp`（Apache-2.0）と、その依存
 - `@agentclientprotocol/codex-acp`（Apache-2.0）と、その依存
 
+## sherpa-onnx
+
+Apache License, Version 2.0（全文：https://www.apache.org/licenses/LICENSE-2.0 。`scripts/build-native.sh` は、ビルドのとき、ライセンスの全文を `build/native/sherpa/LICENSE` に写します）。
+Copyright (c) Xiaomi Corporation and the sherpa-onnx contributors.
+
+## ONNX Runtime
+
+```
+MIT License
+
+Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Supertonic 3（読み上げのモデル。アプリには、同梱しません）
+
+利用者が、設定ウィンドウで「取得」を押したときだけ、Hugging Face から取得します。Copyright (c) 2025 Supertone Inc.
+**コードは MIT・モデルの重みは BigScience OpenRAIL-M**（https://huggingface.co/Supertone/supertonic-3 ）。OpenRAIL-M の「Attachment A」の、用途の制限は、このモデルを使う、すべての用途に及びます（`voice-control` を通しても、同じです）。使う前に、原文を、読んでください。
+取得するのは、sherpa-onnx 用に int8 へ変換された版（sherpa-onnx のプロジェクトによる変換。voice-control は、そのまま使い、変更しません）です。取得したファイルは、`~/.voice-control/models/supertonic-3-int8` に置かれ、設定ウィンドウ > モデル で、消せます。

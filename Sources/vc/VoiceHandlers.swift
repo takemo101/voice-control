@@ -45,7 +45,7 @@ enum VoiceHandlers {
     static func utterance(_ context: CommandContext, jev: TinyJev, chip: String) -> UtteranceHandler {
         let confirmation = Confirmation(scorer: jev)
         let speakResults = context.currentSettings().speakResults ?? false   // 結果の読み上げ（設定ウィンドウ > 音声）
-        SaySpeaker.shared.prefer(context.currentSettings().voice)   // 読み上げの声（なければ、自動）
+        SaySpeaker.shared.configure(settings: context.currentSettings())   // 読み上げの声：Mac の声（なければ、自動）か、取り込んだモデル（F86）
         return { utterance, token, next, _ in
             do {
                 guard !utterance.isEmpty else {

@@ -2,7 +2,7 @@
 import PackageDescription
 
 // ターゲットの依存の向きは、ここで宣言し、コンパイラが強制する（宣言していない依存の `import` は、`--explicit-target-dependency-import-check=error` を付けたビルドで失敗する。付けない差分ビルドは、警告だけのことがある。scripts/test.sh・scripts/package.sh・just build は付けている）。
-//   VCCore ← VCDecision ← VCSkill、 VCCore ← VCSpeech ← CTranscribe（VCSkill・VCSpeech は、互いに依存しない）
+//   VCCore ← VCDecision ← VCSkill、 VCCore ← VCSpeech ← CTranscribe・CSherpa（VCSkill・VCSpeech は、互いに依存しない）
 //   テスト専用の TestSupport（偽物）は、VCDecision に依存し、テストターゲットだけが依存する（本番のターゲットは、依存しない）。
 // scripts/build-native.sh の出力先（transcribe.cpp の C のヘッダと静的ライブラリ）。ダウンロードして使う音声認識モデルの、推論の実行環境。
 let native = "\(Context.packageDirectory)/build/native"
@@ -21,12 +21,16 @@ let package = Package(
         .target(name: "VCDecision", dependencies: ["VCCore"], path: "Sources/VCDecision"),
         // 音声認識の推論の実行環境 transcribe.cpp（C のヘッダ）。ヘッダと静的ライブラリは、scripts/build-native.sh が build/native に作る（固定した commit）。
         .target(name: "CTranscribe", path: "Sources/CTranscribe", publicHeadersPath: "include", cSettings: [.unsafeFlags(["-I", "\(native)/include"])]),
+        // 読み上げの推論の実行環境 sherpa-onnx（C のヘッダ。onnxruntime を含む静的ライブラリ）。ヘッダと静的ライブラリは、scripts/build-native.sh が build/native/sherpa に作る（固定した commit）。
+        .target(name: "CSherpa", path: "Sources/CSherpa", publicHeadersPath: "include", cSettings: [.unsafeFlags(["-I", "\(native)/sherpa/include"])]),
         // 音声入力（ホットキー・録音・文字起こし）。文字起こしは、Apple の SpeechTranscriber と、ダウンロードしたモデル（CTranscribe）。
         .target(
-            name: "VCSpeech", dependencies: ["VCCore", "CTranscribe"], path: "Sources/VCSpeech",
+            name: "VCSpeech", dependencies: ["VCCore", "CTranscribe", "CSherpa"], path: "Sources/VCSpeech",
             linkerSettings: [
                 // 静的ライブラリは、Objective-C の実行時情報（Metal）を落とさないよう、丸ごと取り込む（`-force_load`）。
                 .unsafeFlags(["libtranscribe.a", "libggml.a", "libggml-cpu.a", "libggml-metal.a", "libggml-base.a"].flatMap { ["-Xlinker", "-force_load", "-Xlinker", "\(native)/lib/\($0)"] }),
+                // 読み上げ（sherpa-onnx + onnxruntime）：C の API だけ使うので、`-force_load` は要らない（使う分だけ取り込む）。順番：呼ぶ側が先。
+                .unsafeFlags(["libsherpa-onnx-c-api.a", "libsherpa-onnx-core.a", "libkaldi-native-fbank-core.a", "libkaldi-decoder-core.a", "libkaldi-native-io-core.a", "libkaldi-hmm-gmm-core.a", "libsherpa-onnx-kaldifst-core.a", "libsherpa-onnx-fstfar.a", "libsherpa-onnx-fst.a", "libssentencepiece_core.a", "libutf8proc.a", "libkissfft-float.a", "libonnxruntime.a"].flatMap { ["-Xlinker", "\(native)/sherpa/lib/\($0)"] }),
                 .linkedLibrary("c++"),
                 .linkedFramework("Accelerate"), .linkedFramework("Metal"), .linkedFramework("MetalKit"),
             ]),
